@@ -1,0 +1,24 @@
+---
+export const prerender = true;
+
+import CatalogApp from "../components/CatalogApp";
+import SiteLayout from "../layouts/SiteLayout.astro";
+import { categories, products } from "../data/products";
+import { STORE } from "../config/store";
+
+const businessSchema = JSON.stringify({
+  "@context": "https://schema.org",
+  "@type": "LocalBusiness",
+  name: STORE.name,
+  description: STORE.tagline,
+  paymentAccepted: ["Cash", "Mobile Money"],
+}).replace(/</g, "\\u003c");
+---
+
+<SiteLayout
+  title={`${STORE.name} | Authentic spices in Uganda`}
+  description={`${STORE.tagline}. Browse spices, herbs, seeds and blends from ${STORE.name}. Prices in UGX; pay on delivery.`}
+>
+  <script type="application/ld+json" set:html={businessSchema} />
+  <CatalogApp client:load products={products} categories={categories} />
+</SiteLayout>

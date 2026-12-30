@@ -1,0 +1,11 @@
+---
+export const prerender = false;
+
+import AdminPanel from "../../components/AdminPanel";
+import SiteLayout from "../../layouts/SiteLayout.astro";
+import { STORE } from "../../config/store";
+---
+
+<SiteLayout title={`Store admin | ${STORE.name}`} description="Private store administration." noindex={true}>
+  <AdminPanel client:load />
+</SiteLayout>

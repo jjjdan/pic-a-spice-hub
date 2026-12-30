@@ -1,0 +1,67 @@
+---
+import "../styles/global.css";
+import { STORE } from "../config/store";
+import { getServerEnv } from "../lib/env";
+
+interface Props {
+  title: string;
+  description: string;
+  canonicalPath?: string;
+  noindex?: boolean;
+}
+
+const { title, description, canonicalPath = Astro.url.pathname, noindex = false } = Astro.props;
+const siteUrl = Astro.site?.toString() ?? getServerEnv("SITE_URL");
+const canonical = siteUrl ? new URL(canonicalPath, siteUrl).toString() : undefined;
+const socialImage = siteUrl ? new URL("/og-image.png", siteUrl).toString() : undefined;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#59283d" />
+    <meta name="description" content={description} />
+    {noindex && <meta name="robots" content="noindex, nofollow" />}
+    {canonical && <link rel="canonical" href={canonical} />}
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    {socialImage && <meta property="og:image" content={socialImage} />}
+    {socialImage && <meta property="og:image:alt" content={STORE.name} />}
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    {socialImage && <meta name="twitter:image" content={socialImage} />}
+    <title>{title}</title>
+  </head>
+  <body>
+    <slot />
+    <script>
+      if (!location.pathname.startsWith("/admin")) {
+        const key = "pic-visit-id";
+        let visitorId = sessionStorage.getItem(key);
+        if (!visitorId) {
+          visitorId = crypto.randomUUID();
+          sessionStorage.setItem(key, visitorId);
+        }
+        const productId = document.querySelector("[data-product-id]")?.getAttribute("data-product-id") ?? null;
+        fetch("/api/visits", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ visitorId, path: location.pathname, productId }),
+          keepalive: true,
+        }).catch((error: unknown) => console.warn("Visit analytics could not be recorded.", error));
+      }
+    </script>
+    <footer class="border-t border-[#e7d8c5] bg-white px-4 py-8 text-center text-sm text-[#746257]">
+      <p class="font-semibold text-[#59283d]">{STORE.name}</p>
+      <p class="mt-1">{STORE.tagline}</p>
+      <nav class="mt-4 flex justify-center gap-5">
+        <a class="underline-offset-4 hover:underline" href="/about/">About</a>
+        <a class="underline-offset-4 hover:underline" href="/#catalogue">Shop spices</a>
+      </nav>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,25 @@
+---
+export const prerender = true;
+
+import SiteLayout from "../layouts/SiteLayout.astro";
+import ComplaintForm from "../components/ComplaintForm";
+import { STORE, formatUGX } from "../config/store";
+---
+
+<SiteLayout
+  title={`About | ${STORE.name}`}
+  description={`Learn about ${STORE.name}, a spice seller in Uganda. ${STORE.tagline}`}
+>
+  <main class="mx-auto max-w-3xl px-4 py-10 sm:px-6">
+    <a class="text-sm font-semibold text-[#59283d] underline" href="/">← Home</a>
+    <article class="mt-5 rounded-3xl bg-white p-6 sm:p-10">
+      <h1 class="text-3xl font-bold text-[#59283d]">About {STORE.name}</h1>
+      <p class="mt-3 text-lg">{STORE.tagline}</p>
+      <p class="mt-5 text-[#746257]">We offer spices, herbs, seeds and blends. Orders are paid on delivery by cash or mobile money.</p>
+      <h2 class="mt-8 text-xl font-bold text-[#59283d]">Delivery</h2>
+      <p class="mt-2 text-[#746257]">Delivery is UGX {formatUGX(STORE.deliveryFee)} when the priced subtotal is below UGX {formatUGX(STORE.freeDeliveryThreshold)}, and free at UGX {formatUGX(STORE.freeDeliveryThreshold)} or more. Areas outside our zone are quoted by phone.</p>
+      <p class="mt-4 text-sm text-[#746257]">Our location, opening hours and covered delivery areas will be added when confirmed.</p>
+      <ComplaintForm client:load />
+    </article>
+  </main>
+</SiteLayout>

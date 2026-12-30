@@ -1,0 +1,44 @@
+{
+  "name": "pic-a-spice-hub",
+  "version": "1.0.0",
+  "private": true,
+  "engines": {
+    "node": ">=22.9.0"
+  },
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro check && astro build",
+    "preview": "astro preview",
+    "check": "astro check",
+    "test": "tsx --test tests/store.test.ts",
+    "db:seed": "node --env-file-if-exists=.env --import tsx scripts/seed-products.ts"
+  },
+  "dependencies": {
+    "@astrojs/react": "^7.1.10",
+    "@astrojs/vercel": "^12.0.3",
+    "@neondatabase/serverless": "^1.2.2",
+    "@tailwindcss/vite": "^4.1.13",
+    "astro": "^7.5.5",
+    "papaparse": "^5.5.3",
+    "react": "^19.1.1",
+    "react-dom": "^19.1.1",
+    "tailwindcss": "^4.1.13",
+    "zustand": "^5.0.8"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "@types/papaparse": "^5.3.16",
+    "@types/react": "^19.1.12",
+    "@types/react-dom": "^19.1.9",
+    "tsx": "^4.23.18",
+    "typescript": "^5.9.2"
+  },
+  "overrides": {
+    "css-select": "7.0.0",
+    "css-what": "8.1.0",
+    "domutils": "4.1.2",
+    "path-to-regexp": "6.3.0",
+    "tar": "8.2.3"
+  }
+}

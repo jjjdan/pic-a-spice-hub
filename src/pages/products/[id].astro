@@ -1,0 +1,69 @@
+---
+export const prerender = false;
+
+import ProductReviews from "../../components/ProductReviews";
+import SiteLayout from "../../layouts/SiteLayout.astro";
+import { getDb, toProduct } from "../../lib/db";
+import { productUrl } from "../../data/products";
+import { STORE, formatUGX } from "../../config/store";
+import { discountedUnitPrice } from "../../lib/pricing";
+
+const id = Astro.params.id ?? "";
+const validId = /^[a-z0-9][a-z0-9-]{0,79}$/.test(id);
+const db = getDb();
+const records = validId ? await db`SELECT id, name, local_name, category, pack_size, price, photo_url,
+  (photo_data IS NOT NULL) AS has_photo, available
+  FROM products WHERE id = ${id} AND available = true LIMIT 1` : [];
+const productRow = records[0];
+if (!productRow) Astro.response.status = 404;
+const product = productRow ? toProduct(productRow as Parameters<typeof toProduct>[0]) : null;
+const promotionRows = product ? await db`SELECT title, description, discount_percent FROM promotions
+  WHERE active = true AND (product_id IS NULL OR product_id = ${product.id})
+  AND (starts_at IS NULL OR starts_at <= now()) AND (ends_at IS NULL OR ends_at > now())` : [];
+const discountPercent = Math.max(0, ...promotionRows.map((row) => Number(row.discount_percent)));
+const salePrice = product?.price === null || !product ? null : discountedUnitPrice(product.price, discountPercent);
+const title = product ? `${product.name} (${product.id}) | ${STORE.name}` : `Product not found | ${STORE.name}`;
+const description = product
+  ? `${product.name}${product.localName ? ` (${product.localName})` : ""} from ${STORE.name}. ${salePrice === null ? "Ask us for the current price." : `UGX ${formatUGX(salePrice)}${discountPercent ? ` (${discountPercent}% off)` : ""}.`} Pay on delivery. Item reference ${product.id}.`
+  : "This product is no longer available.";
+const productSchema = product ? JSON.stringify({
+  "@context": "https://schema.org",
+  "@type": "Product",
+  name: product.name,
+  description,
+  category: product.category,
+  ...(product.photo ? { image: product.photo } : {}),
+  ...(salePrice === null ? {} : {
+    offers: {
+      "@type": "Offer",
+      priceCurrency: STORE.currency,
+      price: salePrice,
+      availability: product.available ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
+    },
+  }),
+}).replace(/</g, "\\u003c") : "";
+---
+
+<SiteLayout title={title} description={description} canonicalPath={product ? productUrl(product) : "/products/"}>
+  {product && <script type="application/ld+json" set:html={productSchema} />}
+  <main class="mx-auto max-w-3xl px-4 py-10 sm:px-6" data-product-id={product?.id}>
+    <a class="text-sm font-semibold text-[#59283d] underline" href="/#catalogue">← Back to spices</a>
+    {product ? (
+      <article class="mt-5 rounded-3xl bg-white p-6 shadow-sm sm:p-10">
+        {product.photo && <img src={product.photo} alt={product.name} class="mb-6 max-h-80 w-full rounded-2xl object-cover" />}
+        <p class="text-sm font-semibold text-[#746257]">{product.category}</p>
+        <h1 class="mt-2 text-3xl font-bold text-[#59283d]">{product.name}</h1>
+        {product.localName && <p class="mt-1 text-[#746257]">{product.localName}</p>}
+        <p class="mt-4">{product.packSize || STORE.packSizePlaceholder}</p>
+        <p class="mt-3 text-xl font-bold text-[#59283d]">
+          {salePrice === null ? "Price on request" : `UGX ${formatUGX(salePrice)}`}
+          {discountPercent > 0 && product.price !== null && <span class="ml-2 text-sm font-normal text-[#746257] line-through">UGX {formatUGX(product.price)}</span>}
+        </p>
+        {promotionRows.map((promotion) => <p class="mt-2 text-sm font-semibold text-[#9a4c26]">{String(promotion.title)}{Number(promotion.discount_percent) > 0 ? ` · ${String(promotion.discount_percent)}% off` : ""}{promotion.description && <span class="block font-normal">{String(promotion.description)}</span>}</p>)}
+        <p class="mt-5 text-[#746257]">Pay on delivery. Delivery is UGX {formatUGX(STORE.deliveryFee)} below UGX {formatUGX(STORE.freeDeliveryThreshold)}; free at or above that amount.</p>
+        <a href="/#catalogue" class="mt-6 inline-flex min-h-11 items-center rounded-xl bg-[#59283d] px-5 font-semibold text-white no-underline">Browse catalogue</a>
+        <ProductReviews client:load productId={product.id} />
+      </article>
+    ) : <p class="mt-5 rounded-3xl bg-white p-8">This product is not currently available. <a class="underline" href="/">Browse the catalogue.</a></p>}
+  </main>
+</SiteLayout>

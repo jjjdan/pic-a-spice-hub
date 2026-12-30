@@ -1,0 +1,33 @@
+---
+export const prerender = false;
+
+import CatalogApp from "../../components/CatalogApp";
+import SiteLayout from "../../layouts/SiteLayout.astro";
+import { getDb, toProduct } from "../../lib/db";
+import { slugify } from "../../data/products";
+import { STORE } from "../../config/store";
+
+const categorySlug = Astro.params.category ?? "";
+const db = getDb();
+const categoryRows = await db`SELECT DISTINCT category FROM products WHERE available = true ORDER BY category`;
+const category = categoryRows.map((row) => String(row.category)).find((value) => slugify(value) === categorySlug);
+if (!category) Astro.response.status = 404;
+const rows = category ? await db`SELECT id, name, local_name, category, pack_size, price, photo_url,
+  (photo_data IS NOT NULL) AS has_photo, available
+  FROM products WHERE available = true AND category = ${category} ORDER BY name` : [];
+const categoryProducts = rows.map((row) => toProduct(row as Parameters<typeof toProduct>[0]));
+const promotions = await db`SELECT id, title, description, discount_percent, product_id FROM promotions
+  WHERE active = true AND (starts_at IS NULL OR starts_at <= now())
+  AND (ends_at IS NULL OR ends_at > now()) ORDER BY created_at DESC`;
+---
+
+<SiteLayout
+  title={category ? `${category} | ${STORE.name}` : `Category not found | ${STORE.name}`}
+  description={category ? `Browse ${category.toLowerCase()} from ${STORE.name}. ${STORE.tagline}. Pay on delivery in Uganda.` : "This product category is no longer available."}
+>
+  <div class="mx-auto max-w-6xl px-4 pt-5 sm:px-6">
+    <a class="text-sm font-semibold text-[#59283d] underline" href="/#catalogue">← All spices</a>
+    {category && <h1 class="mt-3 text-2xl font-bold text-[#59283d]">{category}</h1>}
+  </div>
+  {category && <CatalogApp client:load products={categoryProducts} categories={categoryRows.map((row) => String(row.category))} initialCategory={category} promotions={promotions as Parameters<typeof CatalogApp>[0]["promotions"]} />}
+</SiteLayout>

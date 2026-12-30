@@ -1,0 +1,37 @@
+id,name,localName,category,packSize,price,photo,available
+beef-masala,Beef masala,,Masalas and blends,,4500,,yes
+chicken-masala,Chicken masala,,Masalas and blends,,4500,,yes
+tea-masala,Tea masala,,Masalas and blends,,4500,,yes
+pilau-masala,Pilau masala,,Masalas and blends,,5000,,yes
+cumin,Cumin,,Whole spices and seeds,,5500,,yes
+coriander,Coriander,,Whole spices and seeds,,4500,,yes
+black-pepper,Black pepper,,Whole spices and seeds,,6500,,yes
+cloves,Cloves,,Whole spices and seeds,,6500,,yes
+black-seed,Black seed,,Whole spices and seeds,,4500,,yes
+chia-seeds,Chia seeds,,Whole spices and seeds,,4500,,yes
+flaxseed,Flaxseed,,Whole spices and seeds,,4500,,yes
+fennel-seeds,Fennel seeds,,Whole spices and seeds,,9000,,yes
+vanilla,Vanilla,,Whole spices and seeds,,6500,,yes
+coffee,Coffee,,Other,,,,yes
+paprika,Paprika,,Powders,,4500,,yes
+fennel-powder,Fennel powder,,Powders,,4500,,yes
+fenugreek-powder,Fenugreek powder,,Powders,,5500,,yes
+garlic-powder,Garlic powder,,Powders,,4500,,yes
+ginger,Ginger,,Powders,,3500,,yes
+turmeric,Turmeric,,Powders,,3500,,yes
+cardamom-powder,Cardamom powder,,Powders,,10000,,yes
+cocoa-powder,Cocoa powder,,Powders,,6500,,yes
+coconut-powder,Coconut powder,,Powders,,7500,,yes
+almond-flour,Almond flour,,Powders,,10000,,yes
+okra-powder,Okra powder,,Powders,,,,yes
+cayenne-pepper,Cayenne pepper,,Powders,,,,yes
+jackfruit-seed-powder,Jackfruit seed powder,,Powders,,,,yes
+avocado-seed-powder,Avocado seed powder,Nsigo za Ovakedo,Powders,,,,yes
+moringa,Moringa,,Herbs,,4500,,yes
+rosemary,Rosemary,,Herbs,,3500,,yes
+hibiscus,Hibiscus,,Herbs,,5500,,yes
+saw-palmetto,Saw palmetto,Mpirivuma,Herbs,,3500,,yes
+white-ginger,White ginger,Mulondo,Herbs,,,,yes
+cinnamon-pakistan,Cinnamon (Pakistan),,Cinnamon,,5000,,yes
+cinnamon-india,Cinnamon (India),,Cinnamon,,5000,,yes
+cinnamon-tanzania,Cinnamon (Tanzania),,Cinnamon,,3500,,yes
