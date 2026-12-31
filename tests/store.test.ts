@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { matchesProductSearch, parseProductsCsv } from "../src/lib/catalog";
+import { getDeliveryFee } from "../src/lib/delivery";
 import { calculateOrderTotals, discountedUnitPrice } from "../src/lib/pricing";
 import { validateOrder } from "../src/lib/order-validation";
 
@@ -11,21 +12,34 @@ const validOrder = {
   phone: "+256701234567",
   area: "Kampala",
   landmark: "Near the market",
+  deliveryZone: "outside",
+  deliveryBand: "10-15",
   note: "",
   items: { cumin: 1 },
 };
 
 test("delivery charge applies below UGX 100,000 and is free at UGX 100,000", () => {
-  assert.deepEqual(calculateOrderTotals([{ price: 49_999, quantity: 1 }]), {
+  assert.deepEqual(calculateOrderTotals([{ price: 49_999, quantity: 1 }], 5_000), {
     subtotal: 49_999, deliveryFee: 5_000, total: 54_999, unpricedItems: 0,
   });
-  assert.deepEqual(calculateOrderTotals([{ price: 99_999, quantity: 1 }]), {
-    subtotal: 99_999, deliveryFee: 5_000, total: 104_999, unpricedItems: 0,
+  assert.deepEqual(calculateOrderTotals([{ price: 99_999, quantity: 1 }], 13_250), {
+    subtotal: 99_999, deliveryFee: 13_250, total: 113_249, unpricedItems: 0,
   });
-  assert.deepEqual(calculateOrderTotals([{ price: 100_000, quantity: 1 }]), {
+  assert.deepEqual(calculateOrderTotals([{ price: 100_000, quantity: 1 }], 13_250), {
     subtotal: 100_000, deliveryFee: 0, total: 100_000, unpricedItems: 0,
   });
-  assert.deepEqual(calculateOrderTotals([]), { subtotal: 0, deliveryFee: 0, total: 0, unpricedItems: 0 });
+  assert.deepEqual(calculateOrderTotals([], 5_000), { subtotal: 0, deliveryFee: 0, total: 0, unpricedItems: 0 });
+});
+
+test("delivery selection charges local rate through 10 km and YellowBIRD rates beyond", () => {
+  assert.equal(getDeliveryFee("local"), 5_000);
+  assert.equal(getDeliveryFee("local", null), 5_000);
+  assert.equal(getDeliveryFee("local", "10-15"), null);
+  assert.equal(getDeliveryFee("outside", "5-10"), null);
+  assert.equal(getDeliveryFee("outside", "10-15"), 13_250);
+  assert.equal(getDeliveryFee("outside", "15-20"), 17_500);
+  assert.equal(getDeliveryFee("outside", "30-40"), 32_350);
+  assert.equal(getDeliveryFee("outside"), null);
 });
 
 test("catalogue search matches names, IDs, categories, and normalized text", async () => {
@@ -43,7 +57,7 @@ test("discount totals use whole UGX and price-on-request lines do not add a gues
   assert.deepEqual(calculateOrderTotals([
     { price: 5_000, quantity: 2, discountPercent: 10 },
     { price: null, quantity: 1 },
-  ]), { subtotal: 9_000, deliveryFee: 5_000, total: 14_000, unpricedItems: 1 });
+  ], 5_000), { subtotal: 9_000, deliveryFee: 5_000, total: 14_000, unpricedItems: 1 });
 });
 
 test("CSV parser rejects duplicate product IDs and accepts blank prices", () => {
@@ -58,6 +72,11 @@ test("order validation rejects invalid phone, honeypot, and over-cap quantities"
   assert.equal(validateOrder({ ...validOrder, phone: "123" }).ok, false);
   assert.equal(validateOrder({ ...validOrder, website: "bot" }).ok, false);
   assert.equal(validateOrder({ ...validOrder, items: { cumin: 100 } }).ok, false);
+  assert.equal(validateOrder({ ...validOrder, deliveryBand: "5-10" }).ok, false);
+  assert.equal(validateOrder({ ...validOrder, deliveryBand: "over-40" }).ok, false);
+  assert.equal(validateOrder({ ...validOrder, deliveryBand: "pending" }).ok, true);
+  assert.equal(validateOrder({ ...validOrder, deliveryZone: "local", deliveryBand: null }).ok, true);
+  assert.equal(validateOrder({ ...validOrder, deliveryZone: "local", deliveryBand: "10-15" }).ok, false);
 });
 
 test("database schema makes an order idempotency key unique", async () => {

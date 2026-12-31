@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type SubmitEvent } from "react";
+import { STORE } from "../config/store";
 
 type AdminTab = "products" | "promotions" | "orders" | "complaints" | "reviews" | "analytics";
 type DataRow = Record<string, unknown>;
@@ -60,6 +61,7 @@ export default function AdminPanel() {
   const [selectedProduct, setSelectedProduct] = useState<DataRow | null>(null);
   const [photoData, setPhotoData] = useState("");
   const [complaintNotes, setComplaintNotes] = useState<Record<string, string>>({});
+  const [deliveryFeeInputs, setDeliveryFeeInputs] = useState<Record<string, string>>({});
 
   useEffect(() => {
     requestJson<{ authenticated: boolean }>("/api/admin/session")
@@ -295,11 +297,21 @@ export default function AdminPanel() {
       {tab === "orders" && <div className="mt-5 space-y-3">{data.map((order) => (
         <article key={String(order.reference)} className="rounded-2xl bg-white p-4">
           <div className="flex flex-wrap items-start justify-between gap-3"><div>
-            <h2 className="font-bold text-[#59283d]">{String(order.reference)} · UGX {Number(order.total).toLocaleString("en-UG")}</h2>
+            <h2 className="font-bold text-[#59283d]">{String(order.reference)} · {order.delivery_fee_pending
+              ? `Subtotal UGX ${Number(order.subtotal).toLocaleString("en-UG")} · Delivery fee pending`
+              : `UGX ${Number(order.total).toLocaleString("en-UG")}`}</h2>
             <p className="mt-1 text-sm">{String(order.customer_name)} · {String(order.phone)}</p>
             <p className="mt-1 text-sm text-[#746257]">{String(order.delivery_area)}, {String(order.landmark)} · {new Date(String(order.created_at)).toLocaleString()}</p>
             <p className="mt-2 text-sm">{formatOrderItems(order.items)}</p>
             {typeof order.note === "string" && order.note && <p className="mt-1 text-sm text-[#746257]">Note: {order.note}</p>}
+            {Boolean(order.delivery_fee_pending) && <div className="mt-3 rounded-xl bg-amber-50 p-3">
+              <p className="text-sm font-semibold text-amber-900">Confirm delivery fee with customer before dispatch.</p>
+              <div className="mt-2 flex flex-wrap items-end gap-2">
+                <label className="text-sm">Confirmed fee (UGX)<input type="number" min="0" max="1000000" step="1" value={deliveryFeeInputs[String(order.reference)] ?? ""} onChange={(event) => setDeliveryFeeInputs((values) => ({ ...values, [String(order.reference)]: event.target.value }))} className="mt-1 min-h-11 w-40 rounded-xl border border-[#d1b99d] px-3" /></label>
+                <button type="button" disabled={deliveryFeeInputs[String(order.reference)] === undefined || deliveryFeeInputs[String(order.reference)] === ""} onClick={() => void update("orders", { id: order.reference, deliveryFee: Number(deliveryFeeInputs[String(order.reference)]) }, "Confirmed delivery fee saved.")} className={buttonClass}>Save confirmed fee</button>
+              </div>
+              {Number(order.subtotal) >= STORE.freeDeliveryThreshold && <p className="mt-2 text-xs text-[#746257]">This order meets the free-delivery threshold, so its confirmed delivery fee will remain free.</p>}
+            </div>}
           </div>
           <label className="text-sm">Status<select value={String(order.status)} onChange={(event) => void update("orders", { id: order.reference, status: event.target.value }, "Order status updated.")} className="mt-1 min-h-11 rounded-xl border px-3">{["new", "confirmed", "delivered", "paid", "cancelled"].map((status) => <option key={status} value={status}>{status}</option>)}</select></label></div>
         </article>

@@ -60,7 +60,7 @@ const productSchema = product ? JSON.stringify({
           {discountPercent > 0 && product.price !== null && <span class="ml-2 text-sm font-normal text-[#746257] line-through">UGX {formatUGX(product.price)}</span>}
         </p>
         {promotionRows.map((promotion) => <p class="mt-2 text-sm font-semibold text-[#9a4c26]">{String(promotion.title)}{Number(promotion.discount_percent) > 0 ? ` · ${String(promotion.discount_percent)}% off` : ""}{promotion.description && <span class="block font-normal">{String(promotion.description)}</span>}</p>)}
-        <p class="mt-5 text-[#746257]">Pay on delivery. Delivery is UGX {formatUGX(STORE.deliveryFee)} below UGX {formatUGX(STORE.freeDeliveryThreshold)}; free at or above that amount.</p>
+        <p class="mt-5 text-[#746257]">Pay on delivery. UGX {formatUGX(STORE.deliveryFee)} within about {STORE.localDeliveryMaxKm} km of Mukono Town Centre; estimated distance-band fees apply farther away. Free delivery for covered areas on orders of UGX {formatUGX(STORE.freeDeliveryThreshold)} or more.</p>
         <a href="/#catalogue" class="mt-6 inline-flex min-h-11 items-center rounded-xl bg-[#59283d] px-5 font-semibold text-white no-underline">Browse catalogue</a>
         <ProductReviews client:load productId={product.id} />
       </article>

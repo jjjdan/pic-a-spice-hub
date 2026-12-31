@@ -6,7 +6,8 @@ Astro storefront with a React catalogue/admin interface, Vercel server functions
 
 - Searchable, category-filtered catalogue with persistent card/list selection and basket.
 - Product and category pages that read the live Neon catalogue, including prices and promotions changed in `/admin/`.
-- Delivery at UGX 5,000 below a priced subtotal of UGX 100,000; free delivery from UGX 100,000.
+- Delivery is UGX 5,000 for the customer-selected Mukono/Seeta local zone (around 10 km from Mukono Town Centre); customers outside that zone can choose an approximate YellowBIRD Zone 2 distance band or submit without knowing the distance and have staff confirm the fee. Free delivery applies in covered areas from UGX 100,000.
+- No paid map API is required. Customers who aren't sure of their distance can submit without guessing; the order stays flagged until staff confirms the fee with them.
 - Orders are priced again on the server from the current database, saved with a unique idempotency key, and managed in the admin.
 - Password-protected administration for products/prices/photos, promotions, order status, complaints/handling notes, customer-review moderation, and anonymous visit/sales analytics.
 - Customer complaints and product reviews are private until submitted; reviews require admin approval before appearing publicly.
@@ -30,7 +31,7 @@ The catalogue displays its CSV seed data if the local database is not configured
 1. Create a Neon Postgres database and a Vercel project connected to this repository.
 2. Copy `.env.example` to `.env` for local work. Add the Neon connection string as `DATABASE_URL`; keep it private.
 3. Generate an admin password and a random `ADMIN_SESSION_SECRET` (at least 32 characters). Set them in local environment variables and in the Vercel project settings. Do not commit `.env`.
-4. In the Neon SQL editor, run [`migrations/001_initial.sql`](./migrations/001_initial.sql).
+4. In the Neon SQL editor, run [`migrations/001_initial.sql`](./migrations/001_initial.sql). For an existing database, also run [`migrations/002_delivery_fee_confirmation.sql`](./migrations/002_delivery_fee_confirmation.sql) before deploying; this adds the flag used to track orders awaiting a delivery-fee confirmation.
 5. Seed the initial catalogue once:
 
    ```sh
@@ -53,6 +54,8 @@ The catalogue displays its CSV seed data if the local database is not configured
 | `ORDER_EMAIL` | For order email | Store inbox |
 | `FROM_EMAIL` | For order email | Verified sender address from your mail provider |
 | `RESEND_API_KEY` | For order email | Resend API key |
+
+Customers choose either the Mukono/Seeta local zone (about 10 km from Mukono Town Centre) or an approximate distance band from the YellowBIRD Zone 2 rate table ([published rates](https://yellowbird.mobi/quote)). If customers don't know their distance, they can submit the order with the delivery fee pending; staff should contact them and save the confirmed fee in Admin → Orders before dispatch. Pending-fee orders are clearly marked in the admin and order email. Orders of UGX 100,000 or more receive free delivery in covered areas. These benchmark rates may not match the shop's own rider costs.
 
 Use your deployment provider's secret/environment-variable settings for production. Do not put credentials in frontend variables, source files, screenshots, or chat.
 

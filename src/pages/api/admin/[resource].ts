@@ -1,4 +1,5 @@
 import type { APIRoute } from "astro";
+import { STORE } from "../../../config/store";
 import { requireAdmin } from "../../../lib/auth";
 import { getDb } from "../../../lib/db";
 import { cleanText, isRecord, json, methodNotAllowed, parseJson, withApiErrors } from "../../../lib/http";
@@ -37,7 +38,7 @@ async function getResource(resource: string): Promise<Response> {
     }
     case "orders": {
       const rows = await db`SELECT reference, customer_name, phone, delivery_area, landmark, note, items, subtotal,
-        delivery_fee, total, status, created_at FROM orders ORDER BY created_at DESC LIMIT 300`;
+        delivery_fee, delivery_fee_pending, total, status, created_at FROM orders ORDER BY created_at DESC LIMIT 300`;
       return json({ orders: rows });
     }
     case "complaints": {
@@ -172,8 +173,30 @@ async function updateResource(request: Request, resource: string): Promise<Respo
   }
 
   if (resource === "orders") {
+    if (Object.hasOwn(body, "deliveryFee")) {
+      if (typeof body.deliveryFee !== "number" || !Number.isSafeInteger(body.deliveryFee) || body.deliveryFee < 0 || body.deliveryFee > 1_000_000) {
+        return json({ error: "Delivery fee must be a whole amount from UGX 0 to UGX 1,000,000." }, 400);
+      }
+      const deliveryFee = body.deliveryFee;
+      const rows = await db`UPDATE orders SET
+        delivery_fee = CASE WHEN subtotal >= ${STORE.freeDeliveryThreshold} THEN 0 ELSE ${deliveryFee} END,
+        total = subtotal + CASE WHEN subtotal >= ${STORE.freeDeliveryThreshold} THEN 0 ELSE ${deliveryFee} END,
+        delivery_fee_pending = false
+        WHERE reference = ${id} RETURNING reference`;
+      return rows[0] ? json({ ok: true }) : json({ error: "Order not found." }, 404);
+    }
     if (!ORDER_STATUSES.includes(String(body.status))) return json({ error: "Invalid order status." }, 400);
-    const rows = await db`UPDATE orders SET status = ${String(body.status)} WHERE reference = ${id} RETURNING reference`;
+    const status = String(body.status);
+    const rows = await db`UPDATE orders SET status = ${status}
+      WHERE reference = ${id}
+        AND (NOT delivery_fee_pending OR ${status} NOT IN ('delivered', 'paid'))
+      RETURNING reference`;
+    if (!rows[0] && ["delivered", "paid"].includes(status)) {
+      const existing = await db`SELECT delivery_fee_pending FROM orders WHERE reference = ${id} LIMIT 1`;
+      if (existing[0]?.delivery_fee_pending) {
+        return json({ error: "Confirm the delivery fee before marking this order delivered or paid." }, 409);
+      }
+    }
     return rows[0] ? json({ ok: true }) : json({ error: "Order not found." }, 404);
   }
 

@@ -4,6 +4,7 @@ import { STORE } from "../../config/store";
 import { getDb } from "../../lib/db";
 import { getServerEnv } from "../../lib/env";
 import { consumeRateLimit, json, methodNotAllowed, parseJson, withApiErrors } from "../../lib/http";
+import { getDeliveryFee } from "../../lib/delivery";
 import { validateOrder } from "../../lib/order-validation";
 
 export const prerender = false;
@@ -12,21 +13,27 @@ export const POST: APIRoute = withApiErrors(async ({ request }) => {
   if (!(await consumeRateLimit(request, "order", 8, 3600))) return json({ error: "Too many order attempts. Please wait before trying again." }, 429);
   const validation = validateOrder(await parseJson<unknown>(request));
   if (!validation.ok) return json({ error: validation.message }, 400);
-  const { idempotencyKey, name, phone, area, landmark, note, items } = validation.value;
+  const { idempotencyKey, name, phone, area, landmark, deliveryZone, deliveryBand, note, items } = validation.value;
 
   const db = getDb();
   const reference = `PA-${new Date().toISOString().slice(0, 10).replaceAll("-", "")}-${randomUUID().slice(0, 8).toUpperCase()}`;
-  const existing = await db`SELECT reference, subtotal, delivery_fee, total
+  const existing = await db`SELECT reference, subtotal, delivery_fee, total, delivery_fee_pending
     FROM orders WHERE idempotency_key = ${idempotencyKey}::uuid LIMIT 1`;
   if (existing[0]) {
-    const saved = existing[0] as { reference: string; subtotal: number | string; delivery_fee: number | string; total: number | string };
+    const saved = existing[0] as { reference: string; subtotal: number | string; delivery_fee: number | string; total: number | string; delivery_fee_pending: boolean };
     return json({
       ok: true,
       reference: saved.reference,
       subtotal: Number(saved.subtotal),
       deliveryFee: Number(saved.delivery_fee),
       total: Number(saved.total),
+      deliveryFeePending: saved.delivery_fee_pending,
     });
+  }
+  const deliveryFeePending = deliveryBand === "pending";
+  const quotedDeliveryFee = deliveryFeePending ? 0 : getDeliveryFee(deliveryZone, deliveryBand);
+  if (quotedDeliveryFee === null) {
+    return json({ error: "This location needs a delivery quote by phone. Please contact us before ordering." }, 422);
   }
   const itemsJson = JSON.stringify(items);
   const rows = await db`
@@ -53,7 +60,6 @@ export const POST: APIRoute = withApiErrors(async ({ request }) => {
     ),
     totals AS (
       SELECT
-        count(*) AS item_count,
         bool_and(id IS NOT NULL AND base_price IS NOT NULL AND (
           SELECT available FROM products WHERE products.id = priced.id
         )) AS valid,
@@ -67,23 +73,24 @@ export const POST: APIRoute = withApiErrors(async ({ request }) => {
     )
     INSERT INTO orders (
       reference, idempotency_key, customer_name, phone, delivery_area, landmark, note,
-      items, subtotal, delivery_fee, total
+      items, subtotal, delivery_fee, total, delivery_fee_pending
     )
     SELECT
       ${reference}, ${idempotencyKey}::uuid, ${name}, ${phone}, ${area}, ${landmark}, ${note},
       totals.items, totals.subtotal,
-      CASE WHEN totals.subtotal >= ${STORE.freeDeliveryThreshold} THEN 0 ELSE ${STORE.deliveryFee} END,
-      totals.subtotal + CASE WHEN totals.subtotal >= ${STORE.freeDeliveryThreshold} THEN 0 ELSE ${STORE.deliveryFee} END
+      CASE WHEN totals.subtotal >= ${STORE.freeDeliveryThreshold} OR ${deliveryFeePending} THEN 0 ELSE ${quotedDeliveryFee} END,
+      totals.subtotal + CASE WHEN totals.subtotal >= ${STORE.freeDeliveryThreshold} OR ${deliveryFeePending} THEN 0 ELSE ${quotedDeliveryFee} END,
+      CASE WHEN totals.subtotal >= ${STORE.freeDeliveryThreshold} THEN false ELSE ${deliveryFeePending} END
     FROM totals
-    WHERE totals.valid = true AND totals.item_count = jsonb_object_length(${itemsJson}::jsonb)
+    WHERE totals.valid = true
     ON CONFLICT (idempotency_key) DO UPDATE SET idempotency_key = orders.idempotency_key
-    RETURNING reference, subtotal, delivery_fee, total, items
+    RETURNING reference, subtotal, delivery_fee, total, delivery_fee_pending, items
   `;
   if (!rows[0]) {
     return json({ error: "One or more selected products are unavailable or have no confirmed price. Please refresh the catalogue." }, 409);
   }
 
-  const order = rows[0] as { reference: string; subtotal: number | string; delivery_fee: number | string; total: number | string; items: unknown };
+  const order = rows[0] as { reference: string; subtotal: number | string; delivery_fee: number | string; total: number | string; delivery_fee_pending: boolean; items: unknown };
   const subtotal = Number(order.subtotal);
   const deliveryFee = Number(order.delivery_fee);
   const total = Number(order.total);
@@ -99,7 +106,7 @@ export const POST: APIRoute = withApiErrors(async ({ request }) => {
           from: fromEmail,
           to: [orderEmail],
           subject: `New shop order ${order.reference}`,
-          text: `Order ${order.reference}\nCustomer: ${name}\nPhone: ${phone}\nDelivery: ${area}, ${landmark}\nItems: ${JSON.stringify(order.items)}\nSubtotal: UGX ${subtotal}\nDelivery: UGX ${deliveryFee}\nTotal: UGX ${total}\nNote: ${note}`,
+          text: `Order ${order.reference}\nCustomer: ${name}\nPhone: ${phone}\nDelivery: ${area}, ${landmark}\nItems: ${JSON.stringify(order.items)}\nSubtotal: UGX ${subtotal}\nDelivery: ${order.delivery_fee_pending ? "TO CONFIRM" : `UGX ${deliveryFee}`}\nTotal: ${order.delivery_fee_pending ? "PENDING DELIVERY CONFIRMATION" : `UGX ${total}`}\nNote: ${note}`,
         }),
       });
       if (!emailResponse.ok) console.error("Order notification email failed:", emailResponse.status, await emailResponse.text());
@@ -110,7 +117,7 @@ export const POST: APIRoute = withApiErrors(async ({ request }) => {
     console.warn("Order notification email is not configured. Order is saved in Neon:", order.reference);
   }
 
-  return json({ ok: true, reference: order.reference, subtotal, deliveryFee, total }, 201);
+  return json({ ok: true, reference: order.reference, subtotal, deliveryFee, total, deliveryFeePending: order.delivery_fee_pending }, 201);
 });
 
 export const ALL: APIRoute = () => methodNotAllowed(["POST"]);

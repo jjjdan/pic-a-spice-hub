@@ -36,6 +36,8 @@ CREATE TABLE IF NOT EXISTS orders (
   items jsonb NOT NULL,
   subtotal bigint NOT NULL,
   delivery_fee bigint NOT NULL,
+  delivery_fee_pending boolean NOT NULL DEFAULT false,
+  delivery_fee_pending boolean NOT NULL DEFAULT false,
   total bigint NOT NULL,
   status text NOT NULL DEFAULT 'new' CHECK (status IN ('new', 'confirmed', 'delivered', 'paid', 'cancelled')),
   created_at timestamptz NOT NULL DEFAULT now()

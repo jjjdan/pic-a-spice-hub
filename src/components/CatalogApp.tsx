@@ -3,6 +3,7 @@ import type { Product } from "../data/products";
 import { STORE, formatUGX } from "../config/store";
 import { categoryUrl, productUrl } from "../data/products";
 import { matchesProductSearch } from "../lib/catalog";
+import { getDeliveryFee, YELLOWBIRD_ZONE_2_BANDS, type DeliverySelectionBand, type DeliveryZone } from "../lib/delivery";
 import { useCart } from "../stores/cart";
 import type { PublicPromotion } from "../lib/db";
 
@@ -232,17 +233,29 @@ function CheckoutDialog({ products, quantities, priceFor, subtotal, hasUnpricedI
   const dialogRef = useRef<HTMLDialogElement>(null);
   const idempotencyKey = useRef(getOrderKey());
   const [status, setStatus] = useState("");
+  const [retryHint, setRetryHint] = useState("");
+  const [orderReference, setOrderReference] = useState("");
+  const [ambiguous, setAmbiguous] = useState(false);
   const [busy, setBusy] = useState(false);
   const [completed, setCompleted] = useState(false);
-  const [orderSummary] = useState(() => ({
+  const [area, setArea] = useState("");
+  const [landmark, setLandmark] = useState("");
+  const [deliveryZone, setDeliveryZone] = useState<DeliveryZone | "">("");
+  const [deliveryBand, setDeliveryBand] = useState<DeliverySelectionBand | "">("");
+  const orderSummary = {
     items: products.map((product) => ({
       product,
       quantity: quantities[product.id] ?? 0,
       unitPrice: priceFor(product),
     })),
     subtotal,
-    deliveryFee: subtotal >= STORE.freeDeliveryThreshold ? 0 : STORE.deliveryFee,
-  }));
+  };
+  const selectedFee = deliveryZone
+    ? getDeliveryFee(deliveryZone, deliveryBand || null)
+    : null;
+  const freeDelivery = subtotal >= STORE.freeDeliveryThreshold;
+  const deliveryFeePending = deliveryZone === "outside" && deliveryBand === "pending" && !freeDelivery;
+  const deliveryFee = freeDelivery ? 0 : selectedFee;
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -253,11 +266,14 @@ function CheckoutDialog({ products, quantities, priceFor, subtotal, hasUnpricedI
 
   async function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (busy || hasUnpricedItems) return;
+    if (busy || hasUnpricedItems || (deliveryFee === null && !deliveryFeePending)) return;
     setBusy(true);
     setStatus("");
+    setRetryHint("");
+    setAmbiguous(false);
     const form = new FormData(event.currentTarget);
     const items = Object.fromEntries(products.map((product) => [product.id, quantities[product.id] ?? 0]));
+    let acceptedOrder: { reference: string; deliveryFeePending: boolean } | null = null;
     try {
       const response = await fetch("/api/orders", {
         method: "POST",
@@ -268,22 +284,57 @@ function CheckoutDialog({ products, quantities, priceFor, subtotal, hasUnpricedI
           phone: form.get("phone"),
           area: form.get("area"),
           landmark: form.get("landmark"),
+          deliveryZone: form.get("deliveryZone"),
+          deliveryBand: form.get("deliveryBand"),
           note: form.get("note"),
           website: form.get("website"),
           items,
         }),
       });
-      const result = await response.json() as { error?: string; reference?: string };
-      if (!response.ok) throw new Error(result.error ?? "Order could not be submitted.");
-      setStatus(`Order received. Reference: ${result.reference}. Pay on delivery by cash or mobile money.`);
-      setCompleted(true);
-      idempotencyKey.current = crypto.randomUUID();
-      localStorage.setItem("pic-order-idempotency", idempotencyKey.current);
-      onSuccess();
+      const result = await response.json() as { error?: unknown; reference?: unknown; deliveryFeePending?: unknown };
+      if (!response.ok) {
+        setStatus(typeof result.error === "string" ? result.error : "Order could not be submitted.");
+        if (response.status >= 500) {
+          setAmbiguous(true);
+          setRetryHint("Tap Place order again to check safely. If the order was saved, we’ll return the same reference instead of creating a duplicate.");
+        }
+        return;
+      }
+      if (typeof result.reference !== "string" || !result.reference.trim()) {
+        setAmbiguous(true);
+        setStatus("The shop responded, but did not return an order reference.");
+        setRetryHint("Tap Place order again to check safely. If the order was saved, we’ll return the same reference instead of creating a duplicate.");
+        return;
+      }
+      acceptedOrder = {
+        reference: result.reference,
+        deliveryFeePending: result.deliveryFeePending === true,
+      };
     } catch (error) {
-      setStatus(error instanceof Error ? error.message : "Order could not be submitted. Your list is still saved.");
+      console.error("Could not confirm order submission:", error);
+      setAmbiguous(true);
+      setStatus("We couldn’t confirm whether your order reached the shop.");
+      setRetryHint("Tap Place order again to check safely. If the order was saved, we’ll return the same reference instead of creating a duplicate.");
     } finally {
       setBusy(false);
+    }
+    if (!acceptedOrder) return;
+
+    setOrderReference(acceptedOrder.reference);
+    setStatus(acceptedOrder.deliveryFeePending
+      ? "We’ll call you to confirm the delivery fee before dispatch."
+      : "Pay on delivery by cash or mobile money.");
+    setCompleted(true);
+    idempotencyKey.current = crypto.randomUUID();
+    try {
+      localStorage.setItem("pic-order-idempotency", idempotencyKey.current);
+    } catch (error) {
+      console.error("Order was received, but the checkout key could not be refreshed:", error);
+    }
+    try {
+      onSuccess();
+    } catch (error) {
+      console.error("Order was received, but the basket could not be cleared:", error);
     }
   }
 
@@ -306,21 +357,71 @@ function CheckoutDialog({ products, quantities, priceFor, subtotal, hasUnpricedI
           ))}
           <div className="mt-2 border-t border-[#e7d8c5] pt-2">
             <div className="flex justify-between"><span>Subtotal</span><span>UGX {formatUGX(orderSummary.subtotal)}</span></div>
-            <div className="mt-1 flex justify-between"><span>Delivery</span><span>{orderSummary.deliveryFee ? `UGX ${formatUGX(orderSummary.deliveryFee)}` : "Free"}</span></div>
-            <div className="mt-1 flex justify-between font-bold"><span>Total</span><span>UGX {formatUGX(orderSummary.subtotal + orderSummary.deliveryFee)}</span></div>
+            <div className="mt-1 flex justify-between"><span>Delivery</span><span>{deliveryFeePending ? "Fee to confirm" : deliveryFee === null ? "Choose delivery zone" : deliveryFee ? `UGX ${formatUGX(deliveryFee)}` : "Free"}</span></div>
+            <div className="mt-1 flex justify-between font-bold"><span>Total</span><span>{deliveryFeePending ? `UGX ${formatUGX(orderSummary.subtotal)} + delivery to confirm` : deliveryFee === null ? "—" : `UGX ${formatUGX(orderSummary.subtotal + deliveryFee)}`}</span></div>
           </div>
         </div>
         {hasUnpricedItems && <p className="mt-3 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">Remove items marked “Price on request” to place an order. Their prices need to be confirmed first.</p>}
-        {status && <p role="status" className="mt-3 rounded-xl bg-[#f4e4d5] p-3 text-sm text-[#59283d]">{status}</p>}
+        {status && (
+          <div
+            role={completed ? "status" : "alert"}
+            className={`mt-3 rounded-xl border p-4 ${completed ? "border-green-300 bg-green-50 text-green-950" : "border-red-300 bg-red-50 text-red-950"}`}
+          >
+            <p className="font-bold">{completed ? "Order placed successfully" : ambiguous ? "Order receipt not confirmed" : "Order not placed"}</p>
+            {completed && <p className="mt-1 font-semibold">Reference: {orderReference}</p>}
+            <p className="mt-1 text-sm">{status}</p>
+            {retryHint && <p className="mt-2 text-sm">{retryHint}</p>}
+          </div>
+        )}
         {!completed && <form className="mt-4 space-y-3" onSubmit={submit}>
           <label className="block text-sm font-medium">Name<input required name="name" autoComplete="name" maxLength={100} className="mt-1 min-h-11 w-full rounded-xl border border-[#d1b99d] px-3" /></label>
           <label className="block text-sm font-medium">Ugandan phone number<input required name="phone" type="tel" autoComplete="tel" placeholder="07… or +256…" pattern="(?:(?:\+?256)|0)7[0-9]{8}" title="Enter a Ugandan mobile number, such as 07XXXXXXXX or +2567XXXXXXXX" className="mt-1 min-h-11 w-full rounded-xl border border-[#d1b99d] px-3" /></label>
-          <label className="block text-sm font-medium">Delivery area<input required name="area" autoComplete="address-level2" maxLength={100} className="mt-1 min-h-11 w-full rounded-xl border border-[#d1b99d] px-3" /></label>
-          <label className="block text-sm font-medium">Landmark<input required name="landmark" maxLength={200} placeholder="Nearby landmark or directions" className="mt-1 min-h-11 w-full rounded-xl border border-[#d1b99d] px-3" /></label>
+          <label className="block text-sm font-medium">Delivery area<input required name="area" autoComplete="address-level2" maxLength={100} value={area} onChange={(event) => setArea(event.target.value)} className="mt-1 min-h-11 w-full rounded-xl border border-[#d1b99d] px-3" /></label>
+          <label className="block text-sm font-medium">Landmark<input required name="landmark" maxLength={200} placeholder="Nearby landmark or directions" value={landmark} onChange={(event) => setLandmark(event.target.value)} className="mt-1 min-h-11 w-full rounded-xl border border-[#d1b99d] px-3" /></label>
+          <label className="block text-sm font-medium">Delivery zone
+            <select required name="deliveryZone" value={deliveryZone} onChange={(event) => {
+              const nextZone = event.target.value as DeliveryZone | "";
+              setDeliveryZone(nextZone);
+              setDeliveryBand(nextZone === "outside" ? "pending" : "");
+            }} className="mt-1 min-h-11 w-full rounded-xl border border-[#d1b99d] bg-white px-3">
+              <option value="">Choose your delivery zone</option>
+              <option value="local">Mukono / Seeta (around 10 km from Mukono Town Centre)</option>
+              <option value="outside">Outside Mukono / Seeta or not sure</option>
+            </select>
+          </label>
+          {!deliveryZone && (
+            <p role="status" className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">
+              Choose a delivery zone to enable order placement. If you’re unsure of the distance, choose “Outside Mukono / Seeta or not sure.”
+            </p>
+          )}
+          {deliveryZone === "outside" && (
+            <label className="block text-sm font-medium">Approximate route distance from Mukono
+              <select required name="deliveryBand" value={deliveryBand} onChange={(event) => setDeliveryBand(event.target.value as DeliverySelectionBand | "")} className="mt-1 min-h-11 w-full rounded-xl border border-[#d1b99d] bg-white px-3">
+                <option value="pending">I don’t know — please confirm the fee with me</option>
+                {YELLOWBIRD_ZONE_2_BANDS.filter((band) => band.maxKm > STORE.localDeliveryMaxKm).map((band) => (
+                  <option key={band.id} value={band.id}>{band.label} — UGX {formatUGX(band.fee)}</option>
+                ))}
+              </select>
+            </label>
+          )}
+          {deliveryZone === "local" && (
+            <p className="rounded-xl bg-[#fbf3e8] p-3 text-sm text-[#59283d]">Local Mukono/Seeta delivery: UGX {formatUGX(STORE.deliveryFee)}. Choose this only for locations within about {STORE.localDeliveryMaxKm} km of Mukono Town Centre.</p>
+          )}
+          {deliveryZone === "outside" && (
+            <p className="rounded-xl bg-[#fbf3e8] p-3 text-sm text-[#59283d]">
+              {freeDelivery
+                ? "Your order meets the free-delivery threshold. We’ll confirm your area is covered."
+                : deliveryBand === "pending"
+                ? "No need to guess the distance. Submit your order and we’ll call to confirm the delivery fee before dispatch."
+                : deliveryBand
+                ? `Selected YellowBIRD Zone 2 benchmark rate: UGX ${formatUGX(selectedFee ?? 0)}. Please choose the closest distance band; we may confirm the fee before dispatch.`
+                : "If you know the approximate distance, choose a band. Otherwise select “I don’t know” and we’ll confirm the fee with you."}
+            </p>
+          )}
           <label className="block text-sm font-medium">Note (optional)<textarea name="note" maxLength={200} rows={2} className="mt-1 w-full rounded-xl border border-[#d1b99d] px-3 py-2" /></label>
           <label aria-hidden="true" className="absolute -left-[10000px] top-auto h-px w-px overflow-hidden">Leave blank<input tabIndex={-1} autoComplete="off" name="website" /></label>
-          <p className="text-xs text-[#746257]">Areas outside our zone are quoted by phone.</p>
-          <button type="submit" disabled={busy || hasUnpricedItems} className="min-h-12 w-full rounded-xl bg-[#59283d] px-4 font-semibold text-white disabled:opacity-45">{busy ? "Sending…" : "Place order"}</button>
+          <p className="text-xs text-[#746257]">Free delivery applies from UGX {formatUGX(STORE.freeDeliveryThreshold)} in covered areas.</p>
+          <button type="submit" disabled={busy || hasUnpricedItems || (deliveryFee === null && !deliveryFeePending)} className="min-h-12 w-full rounded-xl bg-[#59283d] px-4 font-semibold text-white disabled:opacity-45">{busy ? "Sending…" : "Place order"}</button>
         </form>}
         {completed && <button type="button" onClick={onClose} className="mt-4 min-h-12 w-full rounded-xl bg-[#59283d] px-4 font-semibold text-white">Continue shopping</button>}
       </div>

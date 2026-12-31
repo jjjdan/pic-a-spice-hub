@@ -21,7 +21,10 @@ export function discountedUnitPrice(price: number, discountPercent = 0): number 
   return Math.floor(price * (100 - discountPercent) / 100);
 }
 
-export function calculateOrderTotals(lines: PricedLine[]): OrderTotals {
+export function calculateOrderTotals(lines: PricedLine[], quotedDeliveryFee: number): OrderTotals {
+  if (!Number.isSafeInteger(quotedDeliveryFee) || quotedDeliveryFee < 0) {
+    throw new RangeError("Delivery fee must be a non-negative whole number.");
+  }
   let subtotal = 0;
   let unpricedItems = 0;
   for (const line of lines) {
@@ -35,6 +38,6 @@ export function calculateOrderTotals(lines: PricedLine[]): OrderTotals {
     subtotal += discountedUnitPrice(line.price, line.discountPercent) * line.quantity;
     if (!Number.isSafeInteger(subtotal)) throw new RangeError("Order total exceeds the supported amount.");
   }
-  const deliveryFee = lines.length === 0 || subtotal >= STORE.freeDeliveryThreshold ? 0 : STORE.deliveryFee;
+  const deliveryFee = lines.length === 0 || subtotal >= STORE.freeDeliveryThreshold ? 0 : quotedDeliveryFee;
   return { subtotal, deliveryFee, total: subtotal + deliveryFee, unpricedItems };
 }

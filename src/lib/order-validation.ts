@@ -1,4 +1,5 @@
 import { cleanText, isRecord, validUgandanPhone } from "./http";
+import { getDeliveryFee, isDeliverySelectionBand, isDeliveryZone, type DeliverySelectionBand, type DeliveryZone } from "./delivery";
 
 export interface ValidOrder {
   idempotencyKey: string;
@@ -6,6 +7,8 @@ export interface ValidOrder {
   phone: string;
   area: string;
   landmark: string;
+  deliveryZone: DeliveryZone;
+  deliveryBand: DeliverySelectionBand | null;
   note: string;
   items: Record<string, number>;
 }
@@ -31,22 +34,31 @@ export function validateOrder(body: unknown): OrderValidation {
   const phone = cleanText(body.phone, 30);
   const area = cleanText(body.area, 100);
   const landmark = cleanText(body.landmark, 200);
+  const deliveryZone = isDeliveryZone(body.deliveryZone) ? body.deliveryZone : null;
+  const deliveryBand = body.deliveryBand === "" || body.deliveryBand === null
+    ? null
+    : isDeliverySelectionBand(body.deliveryBand) ? body.deliveryBand : undefined;
   const note = typeof body.note === "string" ? body.note.trim() : "";
   const idempotencyKey = typeof body.idempotencyKey === "string" &&
     /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(body.idempotencyKey)
     ? body.idempotencyKey
     : null;
 
-  if (!name || !phone || !validUgandanPhone(phone) || !area || !landmark || note.length > 200 ||
+  const validDeliverySelection = deliveryZone === "local"
+    ? deliveryBand === null
+    : deliveryZone === "outside" && (deliveryBand === "pending" || getDeliveryFee("outside", deliveryBand) !== null);
+  if (!name || !phone || !validUgandanPhone(phone) || !area || !landmark || !validDeliverySelection ||
+    deliveryBand === undefined || note.length > 200 ||
     !validItems(body.items) || !idempotencyKey) {
     return {
       ok: false,
-      message: "Check your name, Ugandan phone number, delivery area, landmark, note, and item quantities.",
+      message: "Check your name, Ugandan phone number, delivery area, landmark, delivery zone and distance band, note, and item quantities.",
     };
   }
+  if (!deliveryZone || deliveryBand === undefined) return { ok: false, message: "Invalid delivery selection." };
 
   return {
     ok: true,
-    value: { idempotencyKey, name, phone, area, landmark, note, items: body.items },
+    value: { idempotencyKey, name, phone, area, landmark, deliveryZone, deliveryBand, note, items: body.items },
   };
 }

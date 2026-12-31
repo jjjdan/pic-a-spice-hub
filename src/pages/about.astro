@@ -17,7 +17,7 @@ import { STORE, formatUGX } from "../config/store";
       <p class="mt-3 text-lg">{STORE.tagline}</p>
       <p class="mt-5 text-[#746257]">We offer spices, herbs, seeds and blends. Orders are paid on delivery by cash or mobile money.</p>
       <h2 class="mt-8 text-xl font-bold text-[#59283d]">Delivery</h2>
-      <p class="mt-2 text-[#746257]">Delivery is UGX {formatUGX(STORE.deliveryFee)} when the priced subtotal is below UGX {formatUGX(STORE.freeDeliveryThreshold)}, and free at UGX {formatUGX(STORE.freeDeliveryThreshold)} or more. Areas outside our zone are quoted by phone.</p>
+      <p class="mt-2 text-[#746257]">Delivery is UGX {formatUGX(STORE.deliveryFee)} within about {STORE.localDeliveryMaxKm} km of Mukono Town Centre, including Mukono and Seeta. Beyond that, customers choose an approximate distance band for the delivery rate. Delivery is free for covered areas on orders of UGX {formatUGX(STORE.freeDeliveryThreshold)} or more. Locations over 40 km away need a phone quote.</p>
       <p class="mt-4 text-sm text-[#746257]">Our location, opening hours and covered delivery areas will be added when confirmed.</p>
       <ComplaintForm client:load />
     </article>
