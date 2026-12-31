@@ -6,7 +6,7 @@ Astro storefront with a React catalogue/admin interface, Vercel server functions
 
 - Searchable, category-filtered catalogue with persistent card/list selection and basket.
 - Product and category pages that read the live Neon catalogue, including prices and promotions changed in `/admin/`.
-- Delivery at UGX 5,000 below a priced subtotal of UGX 50,000; free delivery from UGX 50,000.
+- Delivery at UGX 5,000 below a priced subtotal of UGX 100,000; free delivery from UGX 100,000.
 - Orders are priced again on the server from the current database, saved with a unique idempotency key, and managed in the admin.
 - Password-protected administration for products/prices/photos, promotions, order status, complaints/handling notes, customer-review moderation, and anonymous visit/sales analytics.
 - Customer complaints and product reviews are private until submitted; reviews require admin approval before appearing publicly.

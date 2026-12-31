@@ -11,6 +11,18 @@ export interface Product {
   available: boolean;
 }
 
+export function matchesProductSearch(product: Product, query: string): boolean {
+  const normalize = (value: string) => value
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLocaleLowerCase()
+    .trim()
+    .replace(/\s+/g, " ");
+  const needle = normalize(query);
+  if (!needle) return true;
+  return normalize(`${product.id} ${product.name} ${product.localName} ${product.category}`).includes(needle);
+}
+
 const REQUIRED_COLUMNS = ["id", "name", "localName", "category", "packSize", "price", "photo", "available"];
 
 export function parseProductsCsv(csv: string): Product[] {

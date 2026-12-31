@@ -7,7 +7,7 @@
   },
   "type": "module",
   "scripts": {
-    "dev": "astro dev",
+    "dev": "node --env-file-if-exists=.env ./node_modules/astro/bin/astro.mjs dev",
     "build": "astro check && astro build",
     "preview": "astro preview",
     "check": "astro check",

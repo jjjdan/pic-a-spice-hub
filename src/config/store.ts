@@ -3,7 +3,7 @@ export const STORE = {
   tagline: "Authentic and natural taste of nature",
   currency: "UGX",
   deliveryFee: 5_000,
-  freeDeliveryThreshold: 50_000,
+  freeDeliveryThreshold: 100_000,
   packSizePlaceholder: "Pack size to be confirmed",
 } as const;
 

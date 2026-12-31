@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type SubmitEvent } from "react";
 import type { Product } from "../data/products";
 import { STORE, formatUGX } from "../config/store";
 import { categoryUrl, productUrl } from "../data/products";
+import { matchesProductSearch } from "../lib/catalog";
 import { useCart } from "../stores/cart";
 import type { PublicPromotion } from "../lib/db";
 
@@ -46,11 +47,9 @@ export default function CatalogApp({ products: initialProducts, categories: init
   }, []);
 
   const visibleProducts = useMemo(() => {
-    const needle = query.trim().toLocaleLowerCase();
     return products.filter((product) => {
       const matchesCategory = category === "All" || product.category === category;
-      const matchesSearch = !needle || `${product.name} ${product.localName} ${product.category}`.toLocaleLowerCase().includes(needle);
-      return product.available && matchesCategory && matchesSearch;
+      return product.available && matchesCategory && matchesProductSearch(product, query);
     });
   }, [category, products, query]);
 

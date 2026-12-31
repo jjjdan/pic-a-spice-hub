@@ -20,8 +20,8 @@ const s=$('q').value.toLowerCase();
 $('grid').className=list?'list':'';
 $('grid').innerHTML=P.filter(p=>(cat==='All'||p.category===cat)&&(p.name+' '+p.localName).toLowerCase().includes(s)).map(p=>`<div class="card"><div class="pic"></div><div class="info"><b>${p.name}</b><br><small>${p.price?'UGX '+f(+p.price):'Price on request'}</small></div><div class="step"><button data-id="${p.id}" data-d="-1" aria-label="Remove one ${p.name}">−</button><b>${q[p.id]||0}</b><button data-id="${p.id}" data-d="1" aria-label="Add one ${p.name}">+</button></div></div>`).join('');
 $('chips').innerHTML=['All',...new Set(P.map(p=>p.category))].map(c=>`<button class="${c===cat?'on':''}" data-c="${c}">${c}</button>`).join('');
-const items=P.filter(p=>q[p.id]),sub=items.reduce((t,p)=>t+(+p.price||0)*q[p.id],0),n=items.reduce((t,p)=>t+q[p.id],0),fee=!n||sub>=50000?0:5000;
-$('note').textContent=sub>=50000?'Free delivery unlocked':'Add UGX '+f(50000-sub)+' more for free delivery';
+const items=P.filter(p=>q[p.id]),sub=items.reduce((t,p)=>t+(+p.price||0)*q[p.id],0),n=items.reduce((t,p)=>t+q[p.id],0),fee=!n||sub>=100000?0:5000;
+$('note').textContent=sub>=100000?'Free delivery unlocked':'Add UGX '+f(100000-sub)+' more for free delivery';
 $('open').textContent='Checkout ('+n+') · UGX '+f(sub);
 $('sum').textContent=n?items.map(p=>q[p.id]+' x '+p.name+(p.price?' = '+f(p.price*q[p.id]):' (price on request)')).join('\n')+'\nSubtotal: UGX '+f(sub)+'\nDelivery: '+(fee?'UGX '+f(fee):'Free')+'\nTotal to pay: UGX '+f(sub+fee):'Your list is empty.';
 }
