@@ -64,7 +64,6 @@ export default function CatalogApp({ products: initialProducts, categories: init
     return Math.floor(product.price * (100 - discount) / 100);
   };
   const subtotal = selectedProducts.reduce((total, product) => total + (priceFor(product) ?? 0) * (quantities[product.id] ?? 0), 0);
-  const hasUnpricedItems = selectedProducts.some((product) => priceFor(product) === null);
   const remaining = Math.max(0, STORE.freeDeliveryThreshold - subtotal);
   const progress = Math.min(100, (subtotal / STORE.freeDeliveryThreshold) * 100);
 
@@ -207,8 +206,8 @@ export default function CatalogApp({ products: initialProducts, categories: init
           quantities={quantities}
           priceFor={priceFor}
           subtotal={subtotal}
-          hasUnpricedItems={hasUnpricedItems}
           onClose={() => setCheckoutOpen(false)}
+          onRemoveUnpriced={(id) => setQuantity(id, 0)}
           onSuccess={() => {
             for (const product of selectedProducts) setQuantity(product.id, 0);
           }}
@@ -224,12 +223,12 @@ interface CheckoutProps {
   quantities: Record<string, number>;
   priceFor: (product: Product) => number | null;
   subtotal: number;
-  hasUnpricedItems: boolean;
   onClose: () => void;
+  onRemoveUnpriced: (id: string) => void;
   onSuccess: () => void;
 }
 
-function CheckoutDialog({ products, quantities, priceFor, subtotal, hasUnpricedItems, onClose, onSuccess }: CheckoutProps) {
+function CheckoutDialog({ products, quantities, priceFor, subtotal, onClose, onRemoveUnpriced, onSuccess }: CheckoutProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const idempotencyKey = useRef(getOrderKey());
   const [status, setStatus] = useState("");
@@ -242,14 +241,13 @@ function CheckoutDialog({ products, quantities, priceFor, subtotal, hasUnpricedI
   const [landmark, setLandmark] = useState("");
   const [deliveryZone, setDeliveryZone] = useState<DeliveryZone | "">("");
   const [deliveryBand, setDeliveryBand] = useState<DeliverySelectionBand | "">("");
-  const orderSummary = {
-    items: products.map((product) => ({
-      product,
-      quantity: quantities[product.id] ?? 0,
-      unitPrice: priceFor(product),
-    })),
-    subtotal,
-  };
+  const orderItems = products.map((product) => ({
+    product,
+    quantity: quantities[product.id] ?? 0,
+    unitPrice: priceFor(product),
+  }));
+  const unpricedItems = orderItems.filter((item) => item.unitPrice === null);
+  const hasUnpricedItems = unpricedItems.length > 0;
   const selectedFee = deliveryZone
     ? getDeliveryFee(deliveryZone, deliveryBand || null)
     : null;
@@ -349,19 +347,30 @@ function CheckoutDialog({ products, quantities, priceFor, subtotal, hasUnpricedI
           <button type="button" onClick={onClose} aria-label="Close checkout" className="min-h-11 min-w-11 rounded-xl bg-[#f4e4d5] text-xl">×</button>
         </div>
         <div className="mt-4 max-h-32 overflow-y-auto rounded-xl bg-[#fbf3e8] p-3 text-sm">
-          {orderSummary.items.map(({ product, quantity, unitPrice }) => (
-            <div key={product.id} className="flex justify-between gap-3 py-1">
+          {orderItems.map(({ product, quantity, unitPrice }) => (
+            <div key={product.id} className="flex items-center justify-between gap-3 py-1">
               <span>{quantity} × {product.name}</span>
-              <span>{unitPrice === null ? "Price on request" : `UGX ${formatUGX(unitPrice * quantity)}`}</span>
+              {unitPrice === null ? (
+                <span className="flex shrink-0 items-center gap-2">
+                  <span className="text-amber-900">Price on request</span>
+                  <button type="button" onClick={() => onRemoveUnpriced(product.id)} aria-label={`Remove ${product.name} from order`} className="min-h-8 rounded-lg border border-[#792f43] px-2 text-xs font-semibold text-[#59283d] hover:bg-[#f4e4d5]">Remove</button>
+                </span>
+              ) : (
+                <span>UGX {formatUGX(unitPrice * quantity)}</span>
+              )}
             </div>
           ))}
           <div className="mt-2 border-t border-[#e7d8c5] pt-2">
-            <div className="flex justify-between"><span>Subtotal</span><span>UGX {formatUGX(orderSummary.subtotal)}</span></div>
+            <div className="flex justify-between"><span>Subtotal</span><span>UGX {formatUGX(subtotal)}</span></div>
             <div className="mt-1 flex justify-between"><span>Delivery</span><span>{deliveryFeePending ? "Fee to confirm" : deliveryFee === null ? "Choose delivery zone" : deliveryFee ? `UGX ${formatUGX(deliveryFee)}` : "Free"}</span></div>
-            <div className="mt-1 flex justify-between font-bold"><span>Total</span><span>{deliveryFeePending ? `UGX ${formatUGX(orderSummary.subtotal)} + delivery to confirm` : deliveryFee === null ? "—" : `UGX ${formatUGX(orderSummary.subtotal + deliveryFee)}`}</span></div>
+            <div className="mt-1 flex justify-between font-bold"><span>Total</span><span>{deliveryFeePending ? `UGX ${formatUGX(subtotal)} + delivery to confirm` : deliveryFee === null ? "—" : `UGX ${formatUGX(subtotal + deliveryFee)}`}</span></div>
           </div>
         </div>
-        {hasUnpricedItems && <p className="mt-3 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">Remove items marked “Price on request” to place an order. Their prices need to be confirmed first.</p>}
+        {hasUnpricedItems && (
+          <p role="alert" className="mt-3 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">
+            These items need prices confirmed before ordering: {unpricedItems.map(({ product }) => product.name).join(", ")}. Remove them above to continue.
+          </p>
+        )}
         {status && (
           <div
             role={completed ? "status" : "alert"}
@@ -421,7 +430,16 @@ function CheckoutDialog({ products, quantities, priceFor, subtotal, hasUnpricedI
           <label className="block text-sm font-medium">Note (optional)<textarea name="note" maxLength={200} rows={2} className="mt-1 w-full rounded-xl border border-[#d1b99d] px-3 py-2" /></label>
           <label aria-hidden="true" className="absolute -left-[10000px] top-auto h-px w-px overflow-hidden">Leave blank<input tabIndex={-1} autoComplete="off" name="website" /></label>
           <p className="text-xs text-[#746257]">Free delivery applies from UGX {formatUGX(STORE.freeDeliveryThreshold)} in covered areas.</p>
-          <button type="submit" disabled={busy || hasUnpricedItems || (deliveryFee === null && !deliveryFeePending)} className="min-h-12 w-full rounded-xl bg-[#59283d] px-4 font-semibold text-white disabled:opacity-45">{busy ? "Sending…" : "Place order"}</button>
+          {(hasUnpricedItems || (deliveryFee === null && !deliveryFeePending)) && (
+            <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">
+              {hasUnpricedItems
+                ? "Remove all items with prices on request above to enable order placement."
+                : "Choose a delivery zone above to enable order placement."}
+            </p>
+          )}
+          <button type="submit" disabled={busy || hasUnpricedItems || (deliveryFee === null && !deliveryFeePending)} className="min-h-12 w-full rounded-xl bg-[#59283d] px-4 font-semibold text-white disabled:opacity-45">
+            {busy ? "Sending…" : hasUnpricedItems ? "Remove unpriced items to order" : deliveryFee === null && !deliveryFeePending ? "Choose delivery zone to order" : "Place order"}
+          </button>
         </form>}
         {completed && <button type="button" onClick={onClose} className="mt-4 min-h-12 w-full rounded-xl bg-[#59283d] px-4 font-semibold text-white">Continue shopping</button>}
       </div>
