@@ -319,6 +319,25 @@ export default function AdminPanel() {
               ? `Subtotal UGX ${Number(order.subtotal).toLocaleString("en-UG")} · Delivery fee pending`
               : `UGX ${Number(order.total).toLocaleString("en-UG")}`}</h2>
             <p className="mt-1 text-sm">{String(order.customer_name)} · {String(order.phone)}</p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {getUgandanPhoneDigits(order.phone) ? (
+                <>
+                  <a href={`tel:+${getUgandanPhoneDigits(order.phone)}`} className="inline-flex min-h-10 items-center rounded-xl border border-[#d1b99d] px-3 text-sm font-semibold text-[#59283d] hover:bg-[#f4e4d5]">
+                    Call customer
+                  </a>
+                  <a
+                    href={`https://wa.me/${getUgandanPhoneDigits(order.phone)}?text=${encodeURIComponent(`Hello ${String(order.customer_name)}, this is ${STORE.name} regarding your order ${String(order.reference)}.`)}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex min-h-10 items-center rounded-xl border border-[#d1b99d] px-3 text-sm font-semibold text-[#59283d] hover:bg-[#f4e4d5]"
+                  >
+                    WhatsApp customer
+                  </a>
+                </>
+              ) : (
+                <p className="text-sm text-amber-900">Customer phone number is invalid; contact options are unavailable.</p>
+              )}
+            </div>
             <p className="mt-1 text-sm text-[#746257]">{String(order.delivery_area)}, {String(order.landmark)} · {new Date(String(order.created_at)).toLocaleString()}</p>
             <p className="mt-2 text-sm">{formatOrderItems(order.items)}</p>
             {typeof order.note === "string" && order.note && <p className="mt-1 text-sm text-[#746257]">Note: {order.note}</p>}
@@ -365,9 +384,13 @@ export default function AdminPanel() {
             ["Reviews pending", analytics.pendingReviews],
           ].map(([label, value]) => <article key={String(label)} className="rounded-2xl bg-white p-5"><p className="text-sm text-[#746257]">{String(label)}</p><p className="mt-2 text-2xl font-bold text-[#59283d]">{String(value ?? 0)}</p></article>)}
         </div>
+        <div className="mt-5 grid gap-5 lg:grid-cols-2">
+          <VisitTrendChart rows={Array.isArray(analytics.dailyVisits) ? analytics.dailyVisits as DataRow[] : []} />
+          <OrderStatusChart rows={Array.isArray(analytics.orderStatuses) ? analytics.orderStatuses as DataRow[] : []} />
+        </div>
         <div className="mt-5 rounded-2xl bg-white p-5">
           <h2 className="font-bold text-[#59283d]">Best sellers · last 30 days</h2>
-          <ol className="mt-3 list-inside list-decimal space-y-2 text-sm">{(Array.isArray(analytics.topProducts) ? analytics.topProducts as DataRow[] : []).map((product) => <li key={String(product.product_id)}>{String(product.name)} — {String(product.units)} units</li>)}</ol>
+          <TopProductsChart rows={Array.isArray(analytics.topProducts) ? analytics.topProducts as DataRow[] : []} />
         </div>
       </section>}
     </main>
@@ -385,4 +408,112 @@ function formatOrderItems(value: unknown): string {
     const line = item as Record<string, unknown>;
     return `${String(line.quantity)} × ${String(line.name)} (UGX ${Number(line.lineTotal).toLocaleString("en-UG")})`;
   }).filter(Boolean).join(" · ");
+}
+
+function getUgandanPhoneDigits(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const digits = value.replace(/\D/g, "");
+  if (/^0[0-9]{9}$/.test(digits)) return `256${digits.slice(1)}`;
+  if (/^256[0-9]{9}$/.test(digits)) return digits;
+  return null;
+}
+
+function VisitTrendChart({ rows }: { rows: DataRow[] }) {
+  const values = rows.map((row) => Number(row.visits) || 0);
+  const max = Math.max(1, ...values);
+  const points = values.map((value, index) => ({
+    x: values.length < 2 ? 350 : 45 + index * (610 / (values.length - 1)),
+    y: 180 - (value / max) * 145,
+  }));
+  const dateLabels = rows.map((row) => typeof row.day === "string"
+    ? new Date(`${row.day}T00:00:00`).toLocaleDateString("en-UG", { weekday: "short" })
+    : "");
+  const path = points.map((point, index) => `${index === 0 ? "M" : "L"} ${point.x} ${point.y}`).join(" ");
+
+  return (
+    <article className="rounded-2xl bg-white p-5">
+      <h2 className="font-bold text-[#59283d]">Visits · last 7 days</h2>
+      {rows.length ? (
+        <svg viewBox="0 0 700 235" role="img" aria-label="Line chart of daily site visits over the last seven days" className="mt-4 w-full overflow-visible">
+          {[35, 83, 132, 180].map((y) => <line key={y} x1="45" x2="655" y1={y} y2={y} stroke="#eadfce" strokeWidth="1" />)}
+          <path d={`${path} L ${points.at(-1)?.x ?? 655} 180 L ${points[0]?.x ?? 45} 180 Z`} fill="#f4e4d5" opacity="0.8" />
+          <path d={path} fill="none" stroke="#792f43" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+          {points.map((point, index) => (
+            <g key={`${rows[index]?.day ?? index}`}>
+              <circle cx={point.x} cy={point.y} r="5" fill="#792f43" />
+              <text x={point.x} y={point.y - 12} textAnchor="middle" className="fill-[#59283d] text-[12px]">{values[index]}</text>
+              <text x={point.x} y="210" textAnchor="middle" className="fill-[#746257] text-[12px]">{dateLabels[index]}</text>
+            </g>
+          ))}
+        </svg>
+      ) : <p className="mt-4 text-sm text-[#746257]">No visit data available yet.</p>}
+    </article>
+  );
+}
+
+const ORDER_STATUS_COLORS: Record<string, string> = {
+  new: "#a34a34",
+  confirmed: "#d68d36",
+  delivered: "#42745a",
+  paid: "#59283d",
+  cancelled: "#9b9690",
+};
+
+function OrderStatusChart({ rows }: { rows: DataRow[] }) {
+  const segments = rows
+    .map((row) => ({ status: String(row.status), count: Math.max(0, Number(row.count) || 0) }))
+    .filter((row) => row.count > 0);
+  const total = segments.reduce((sum, segment) => sum + segment.count, 0);
+  let running = 0;
+  const stops = segments.map((segment) => {
+    const start = (running / total) * 100;
+    running += segment.count;
+    const end = (running / total) * 100;
+    return `${ORDER_STATUS_COLORS[segment.status] ?? "#837365"} ${start}% ${end}%`;
+  });
+
+  return (
+    <article className="rounded-2xl bg-white p-5">
+      <h2 className="font-bold text-[#59283d]">Order status · last 30 days</h2>
+      {total ? (
+        <div className="mt-4 flex flex-wrap items-center justify-center gap-6">
+          <div
+            role="img"
+            aria-label={`Pie chart of order statuses: ${segments.map((segment) => `${segment.status} ${segment.count}`).join(", ")}`}
+            className="h-44 w-44 shrink-0 rounded-full"
+            style={{ background: `conic-gradient(${stops.join(", ")})` }}
+          />
+          <ul className="space-y-2 text-sm">
+            {segments.map((segment) => (
+              <li key={segment.status} className="flex items-center gap-2">
+                <span aria-hidden="true" className="h-3 w-3 rounded-sm" style={{ backgroundColor: ORDER_STATUS_COLORS[segment.status] ?? "#837365" }} />
+                <span className="capitalize">{segment.status}</span>
+                <span className="text-[#746257]">{segment.count} ({Math.round(segment.count / total * 100)}%)</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : <p className="mt-4 text-sm text-[#746257]">No orders in the last 30 days.</p>}
+    </article>
+  );
+}
+
+function TopProductsChart({ rows }: { rows: DataRow[] }) {
+  const products = rows.map((row) => ({ name: String(row.name), units: Math.max(0, Number(row.units) || 0) }));
+  const max = Math.max(1, ...products.map((product) => product.units));
+  if (!products.length) return <p className="mt-3 text-sm text-[#746257]">No product sales in the last 30 days.</p>;
+
+  return (
+    <ul className="mt-4 space-y-3">
+      {products.map((product) => (
+        <li key={product.name} className="grid grid-cols-[minmax(7rem,1fr)_3fr_auto] items-center gap-3 text-sm">
+          <span className="truncate">{product.name}</span>
+          <span aria-hidden="true" className="h-3 overflow-hidden rounded-full bg-[#f4e4d5]">
+            <span className="block h-full rounded-full bg-[#792f43]" style={{ width: `${(product.units / max) * 100}%` }} />
+          </span>
+          <span className="text-[#746257]">{product.units} units</span>
+        </li>
+      ))}
+    </ul>
+  );
 }

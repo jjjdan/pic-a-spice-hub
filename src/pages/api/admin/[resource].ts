@@ -53,7 +53,7 @@ async function getResource(resource: string): Promise<Response> {
       return json({ reviews: rows });
     }
     case "analytics": {
-      const [visits, orderStats, topProducts, complaintCount, reviewCount] = await Promise.all([
+      const [visits, orderStats, dailyVisits, orderStatuses, topProducts, complaintCount, reviewCount] = await Promise.all([
         db`SELECT count(*)::integer AS total_visits,
             count(DISTINCT visitor_id)::integer AS unique_visitors,
             count(*) FILTER (WHERE created_at >= now() - interval '24 hours')::integer AS visits_24h,
@@ -63,6 +63,19 @@ async function getResource(resource: string): Promise<Response> {
             count(*) FILTER (WHERE status = 'new')::integer AS new_orders,
             COALESCE(sum(total) FILTER (WHERE status IN ('paid', 'delivered')), 0)::integer AS realized_sales
             FROM orders WHERE created_at >= now() - interval '30 days'`,
+        db`SELECT to_char(days.day, 'YYYY-MM-DD') AS day,
+            count(v.id)::integer AS visits
+            FROM generate_series(
+              date_trunc('day', now()) - interval '6 days',
+              date_trunc('day', now()),
+              interval '1 day'
+            ) AS days(day)
+            LEFT JOIN site_visits v ON v.created_at >= days.day AND v.created_at < days.day + interval '1 day'
+            GROUP BY days.day ORDER BY days.day`,
+        db`SELECT status, count(*)::integer AS count
+            FROM orders
+            WHERE created_at >= now() - interval '30 days'
+            GROUP BY status ORDER BY status`,
         db`SELECT line->>'id' AS product_id, line->>'name' AS name,
             sum((line->>'quantity')::integer)::integer AS units
             FROM orders, jsonb_array_elements(items) AS item(line)
@@ -75,6 +88,8 @@ async function getResource(resource: string): Promise<Response> {
         analytics: {
           ...(visits[0] ?? {}),
           ...(orderStats[0] ?? {}),
+          dailyVisits,
+          orderStatuses,
           topProducts,
           openComplaints: complaintCount[0]?.open_complaints ?? 0,
           pendingReviews: reviewCount[0]?.pending_reviews ?? 0,
