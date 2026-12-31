@@ -58,6 +58,7 @@ export default function AdminPanel() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState<DataRow | null>(null);
   const [photoData, setPhotoData] = useState("");
   const [complaintNotes, setComplaintNotes] = useState<Record<string, string>>({});
@@ -199,9 +200,26 @@ export default function AdminPanel() {
         <form onSubmit={signIn} className="mt-5 rounded-3xl bg-white p-6 shadow-sm">
           <h1 className="text-2xl font-bold text-[#59283d]">Store admin</h1>
           <p className="mt-2 text-sm text-[#746257]">Sign in with the admin password configured in the hosting environment.</p>
-          <label className="mt-5 block text-sm font-medium">Admin password
-            <input required autoComplete="current-password" type="password" value={password} onChange={(event) => setPassword(event.target.value)} className={inputClass} />
-          </label>
+          <label className="mt-5 block text-sm font-medium" htmlFor="admin-password">Admin password</label>
+          <div className="mt-1 flex gap-2">
+            <input
+              id="admin-password"
+              required
+              autoComplete="current-password"
+              type={showPassword ? "text" : "password"}
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              className={`${inputClass} mt-0`}
+            />
+            <button
+              type="button"
+              aria-pressed={showPassword}
+              onClick={() => setShowPassword((shown) => !shown)}
+              className="min-h-11 shrink-0 rounded-xl border border-[#d1b99d] px-3 text-sm font-semibold text-[#59283d] hover:bg-[#f4e4d5]"
+            >
+              {showPassword ? "Hide" : "Show"}
+            </button>
+          </div>
           {error && <p role="alert" className="mt-3 text-sm text-red-800">{error}</p>}
           <button type="submit" className={`${buttonClass} mt-4 w-full`}>Sign in</button>
         </form>
