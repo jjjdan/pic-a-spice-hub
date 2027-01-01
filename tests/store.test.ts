@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { createHmac } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { matchesProductSearch, parseProductsCsv } from "../src/lib/catalog";
@@ -6,6 +7,7 @@ import { getDeliveryFee } from "../src/lib/delivery";
 import { calculateOrderTotals, discountedUnitPrice } from "../src/lib/pricing";
 import { validateOrder } from "../src/lib/order-validation";
 import { getProductPhoto, productPhotoFallbacks } from "../src/data/product-photos";
+import { createAdminCookie, isAdminRequest } from "../src/lib/auth";
 
 const validOrder = {
   idempotencyKey: "70c98fbd-54b3-4f69-9ce5-f5efc14425b2",
@@ -54,6 +56,7 @@ test("catalogue search matches names, IDs, categories, and normalized text", asy
 });
 
 test("product photos use local images only when no database photo is set", () => {
+  assert.equal(getProductPhoto("cloves"), "/images/products/cloves.webp");
   assert.equal(getProductPhoto("turmeric"), "/images/products/turmeric.webp");
   assert.equal(getProductPhoto("vanilla"), "/images/products/vanilla.webp");
   assert.equal(getProductPhoto("moringa"), "/images/products/moringa.webp");
@@ -64,7 +67,7 @@ test("product photos use local images only when no database photo is set", () =>
 test("every bundled product photo maps to a catalogue product and WebP asset", async () => {
   const csv = await readFile(new URL("../products.csv", import.meta.url), "utf8");
   const productIds = new Set(parseProductsCsv(csv).map((product) => product.id));
-  assert.equal(productPhotoFallbacks.size, 30);
+  assert.equal(productPhotoFallbacks.size, 31);
   for (const [productId, photoPath] of productPhotoFallbacks) {
     assert.ok(productIds.has(productId), `Unknown product ID: ${productId}`);
     const image = await readFile(new URL(`../public${photoPath}`, import.meta.url));
@@ -103,4 +106,27 @@ test("order validation rejects invalid phone, honeypot, and over-cap quantities"
 test("database schema makes an order idempotency key unique", async () => {
   const schema = await readFile(new URL("../migrations/001_initial.sql", import.meta.url), "utf8");
   assert.match(schema, /idempotency_key uuid NOT NULL UNIQUE/);
+});
+
+test("admin login session expires after one hour", () => {
+  const previousSecret = process.env.ADMIN_SESSION_SECRET;
+  process.env.ADMIN_SESSION_SECRET = "test-admin-session-secret-with-at-least-32-characters";
+  try {
+    const cookie = createAdminCookie();
+    assert.match(cookie, /Max-Age=3600/);
+    assert.match(cookie, /HttpOnly/);
+    assert.match(cookie, /SameSite=Strict/);
+    assert.equal(isAdminRequest(new Request("https://example.test/api/admin/session", {
+      headers: { cookie: cookie.split(";")[0] },
+    })), true);
+    assert.equal(isAdminRequest(new Request("https://example.test/api/admin/session")), false);
+    const legacyPayload = Buffer.from(JSON.stringify({ exp: Date.now() + 60 * 60 * 1000 })).toString("base64url");
+    const legacySignature = createHmac("sha256", process.env.ADMIN_SESSION_SECRET).update(legacyPayload).digest("base64url");
+    assert.equal(isAdminRequest(new Request("https://example.test/api/admin/session", {
+      headers: { cookie: `pic_admin=${legacyPayload}.${legacySignature}` },
+    })), false);
+  } finally {
+    if (previousSecret === undefined) delete process.env.ADMIN_SESSION_SECRET;
+    else process.env.ADMIN_SESSION_SECRET = previousSecret;
+  }
 });

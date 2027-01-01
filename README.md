@@ -61,13 +61,25 @@ Use your deployment provider's secret/environment-variable settings for producti
 
 ## Admin operations
 
-Open `/admin/` and sign in. Product IDs use lowercase letters, digits, and hyphens; keep them stable after launch because they appear in product URLs and historical orders. Blank price means “Price on request.” Product images are resized to WebP in the browser before storage in Neon.
+Open `/admin/` and sign in. The signed admin session lasts one hour; reopening `/admin/` during that hour reuses the active session, then requires the password again after expiry. Product IDs use lowercase letters, digits, and hyphens; keep them stable after launch because they appear in product URLs and historical orders. Blank price means “Price on request.” Product images are resized to WebP in the browser before storage in Neon.
 
 Promotions can be a storewide/product banner, a percentage discount (up to 90%), or both. The most generous currently active matching discount is used, and the server recalculates the order total when an order is submitted. Start/end times are interpreted as UTC by the server.
 
 Orders remain pay-on-delivery orders. Update their status as staff handle them. Complaints have private internal handling notes; submitted reviews remain hidden until approved.
 
 Visit analytics use an anonymous browser-tab ID kept in `sessionStorage`; no IP address is saved. Repeat views of the same path are counted once per 30 minutes per tab session. The dashboard also reports order counts, paid/delivered sales, open complaints, pending reviews, and best-selling products for the last 30 days.
+
+### Android admin app
+
+The Android app opens only the hosted `/admin/` dashboard; the customer storefront is not bundled into the app. It requires an internet connection and the same admin password as the website. Login remains protected by the server's signed, HTTP-only session cookie. Do not put admin passwords or deployment secrets in the Android project.
+
+Build the installable debug APK on Windows with Android Studio's Android SDK installed and `ANDROID_HOME` set to its SDK folder:
+
+```sh
+npm run android:apk
+```
+
+The APK is written to `android/app/build/outputs/apk/debug/app-debug.apk`. Share this file with the store administrator to install it on an Android phone. This debug APK is suitable for direct installation/testing; publishing through Google Play requires a separately signed release build.
 
 ## Product CSV
 

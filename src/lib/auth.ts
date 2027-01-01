@@ -2,7 +2,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { getServerEnv } from "./env";
 
 const COOKIE_NAME = "pic_admin";
-const SESSION_SECONDS = 8 * 60 * 60;
+const SESSION_SECONDS = 60 * 60;
 
 function sessionSecret(): string {
   const secret = getServerEnv("ADMIN_SESSION_SECRET");
@@ -15,7 +15,8 @@ function signature(payload: string): string {
 }
 
 export function createAdminCookie(): string {
-  const payload = Buffer.from(JSON.stringify({ exp: Date.now() + SESSION_SECONDS * 1000 })).toString("base64url");
+  const issuedAt = Date.now();
+  const payload = Buffer.from(JSON.stringify({ iat: issuedAt, exp: issuedAt + SESSION_SECONDS * 1000 })).toString("base64url");
   const value = `${payload}.${signature(payload)}`;
   const secure = process.env.NODE_ENV === "production" ? "; Secure" : "";
   return `${COOKIE_NAME}=${value}; HttpOnly; SameSite=Strict; Path=/api/admin; Max-Age=${SESSION_SECONDS}${secure}`;
@@ -37,8 +38,12 @@ export function isAdminRequest(request: Request): boolean {
   const expected = Buffer.from(signature(payload));
   if (supplied.length !== expected.length || !timingSafeEqual(supplied, expected)) return false;
   try {
-    const data = JSON.parse(Buffer.from(payload, "base64url").toString("utf8")) as { exp?: number };
-    return typeof data.exp === "number" && data.exp > Date.now();
+    const data = JSON.parse(Buffer.from(payload, "base64url").toString("utf8")) as { iat?: number; exp?: number };
+    return typeof data.iat === "number"
+      && typeof data.exp === "number"
+      && data.iat <= Date.now()
+      && data.exp > Date.now()
+      && data.exp <= data.iat + SESSION_SECONDS * 1000;
   } catch {
     return false;
   }
