@@ -134,9 +134,7 @@ export default function CatalogApp({ products: initialProducts, categories: init
       <main id="catalogue" className="market-catalogue px-4 pb-48 pt-5 sm:px-6 sm:pt-7">
         <section className="market-hero mb-7">
           <div aria-hidden="true" className="market-hero-art">
-            <span className="market-spice-orb market-spice-orb-one" />
-            <span className="market-spice-orb market-spice-orb-two" />
-            <span className="market-spice-orb market-spice-orb-three" />
+            <img src="/images/spice-hero.webp" alt="" className="market-hero-image" />
           </div>
           <div className="market-hero-content">
             <span className="market-hero-label"><span aria-hidden="true">✦</span> Spice up every day</span>
