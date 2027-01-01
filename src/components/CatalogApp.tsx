@@ -28,6 +28,7 @@ export default function CatalogApp({ products: initialProducts, categories: init
   const [promotions, setPromotions] = useState(initialPromotions);
   const [catalogError, setCatalogError] = useState("");
   const [checkoutOpen, setCheckoutOpen] = useState(false);
+  const [compactHeader, setCompactHeader] = useState(false);
 
   useEffect(() => {
     setHydrated(true);
@@ -46,6 +47,16 @@ export default function CatalogApp({ products: initialProducts, categories: init
         console.error("Could not load live catalogue:", error);
         setCatalogError("Showing saved catalogue prices. Live prices could not be refreshed.");
       });
+  }, []);
+
+  useEffect(() => {
+    const updateHeader = () => {
+      const shouldCompact = window.scrollY > 120;
+      setCompactHeader((current) => current === shouldCompact ? current : shouldCompact);
+    };
+    updateHeader();
+    window.addEventListener("scroll", updateHeader, { passive: true });
+    return () => window.removeEventListener("scroll", updateHeader);
   }, []);
 
   const visibleProducts = useMemo(() => {
@@ -70,25 +81,33 @@ export default function CatalogApp({ products: initialProducts, categories: init
 
   return (
     <div>
-      <header className="storefront-header market-header">
-        <div className="market-header-inner mx-auto max-w-6xl px-4 py-4 sm:px-6">
-          <div className="flex items-start justify-between gap-3">
-            <a href="/" className="flex min-w-0 items-center gap-3 text-inherit no-underline">
-              <span aria-hidden="true" className="market-brand-mark">PS</span>
+      <header className={`storefront-header market-header ${compactHeader ? "is-compact" : ""}`}>
+        <div className="market-header-topbar">
+          <div className="market-header-inner mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-2 sm:px-6">
+            <a href="/" className="market-header-brand flex min-w-0 items-center gap-3 text-inherit no-underline">
+              <span aria-hidden="true" className="market-brand-mark h-10 w-10 sm:h-12 sm:w-12">PS</span>
               <span className="min-w-0">
-                <span className="storefront-wordmark block text-base font-extrabold sm:text-xl">{STORE.name}</span>
-                <span className="storefront-tagline mt-1 block text-xs sm:text-sm">{STORE.tagline}</span>
+                <span className="storefront-wordmark block text-sm font-extrabold sm:text-xl">{STORE.name}</span>
+                <span className="storefront-tagline mt-1 hidden text-xs sm:block">{STORE.tagline}</span>
               </span>
             </a>
-            <button
-              type="button"
-              onClick={() => setView(view === "card" ? "list" : "card")}
-              className="min-h-11 shrink-0 rounded-xl border border-[#792f43] px-3 text-sm font-semibold text-[#59283d] hover:bg-[#f4e4d5]"
-              aria-label={`Switch to ${view === "card" ? "list" : "card"} view`}
-            >
-              {view === "card" ? "List view" : "Card view"}
-            </button>
+            <div className="market-header-actions flex shrink-0 items-center gap-1 sm:gap-2">
+              <a href="/admin/" className="market-admin-link inline-flex min-h-10 items-center rounded-lg px-2 text-xs font-semibold underline underline-offset-4 sm:px-3 sm:text-sm">
+                <span className="sm:hidden">Admin</span>
+                <span className="hidden sm:inline">Store admin</span>
+              </a>
+              <button
+                type="button"
+                onClick={() => setView(view === "card" ? "list" : "card")}
+                className="min-h-10 shrink-0 rounded-xl border border-[#792f43] px-2 text-xs font-semibold text-[#59283d] hover:bg-[#f4e4d5] sm:px-3 sm:text-sm"
+                aria-label={`Switch to ${view === "card" ? "list" : "card"} view`}
+              >
+                {view === "card" ? "List view" : "Card view"}
+              </button>
+            </div>
           </div>
+        </div>
+        <div className="market-header-controls mx-auto max-w-6xl px-4 py-2 sm:px-6">
           <label className="sr-only" htmlFor="catalog-search">Search spices</label>
           <input
             id="catalog-search"
@@ -96,25 +115,22 @@ export default function CatalogApp({ products: initialProducts, categories: init
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder="Search spices"
-            className="mt-4 min-h-11 w-full rounded-xl border border-[#d1b99d] bg-[#fffaf2] px-4 text-base text-[#302421] placeholder:text-[#837365]"
+            className="min-h-10 w-full rounded-xl border border-[#d1b99d] bg-[#fffaf2] px-4 text-base text-[#302421] placeholder:text-[#837365]"
           />
-          <nav aria-label="Product categories" className="mt-3 flex gap-2 overflow-x-auto pb-2">
+          <nav aria-label="Product categories" className="mt-2 flex gap-2 overflow-x-auto pb-1">
             {["All", ...categories].map((item) => (
               <button
                 type="button"
                 key={item}
                 onClick={() => setCategory(item)}
                 aria-pressed={category === item}
-                className={`min-h-11 shrink-0 rounded-full border px-4 text-sm font-medium ${
+                className={`min-h-9 shrink-0 rounded-full border px-3 text-xs font-medium sm:text-sm ${
                   category === item ? "border-[#792f43] bg-[#792f43] text-white" : "border-[#d1b99d] bg-white text-[#59283d] hover:bg-[#f4e4d5]"
                 }`}
               >
                 {item}
               </button>
             ))}
-          </nav>
-          <nav aria-label="Store navigation" className="mt-1 flex justify-end">
-            <a href="/admin/" className="market-admin-link min-h-10 inline-flex items-center rounded-lg px-3 text-sm font-semibold underline underline-offset-4">Store admin</a>
           </nav>
         </div>
       </header>
@@ -157,17 +173,17 @@ export default function CatalogApp({ products: initialProducts, categories: init
         {visibleProducts.length === 0 ? (
           <p className="rounded-2xl bg-white p-8 text-center text-[#746257]">No spices matched your search. Try another name or category.</p>
         ) : (
-          <div className={view === "card" ? "catalog-product-grid grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4" : "flex flex-col gap-2"}>
+          <div className={view === "card" ? "catalog-product-grid grid grid-cols-2 gap-4 md:grid-cols-3 2xl:grid-cols-4" : "flex flex-col gap-3"}>
             {visibleProducts.map((product) => {
               const quantity = quantities[product.id] ?? 0;
               const photo = getProductPhoto(product.id, product.photo);
               return (
-                <article key={product.id} className={`catalog-card min-w-0 rounded-2xl border border-[#e7d8c5] bg-white p-3 ${view === "list" ? "flex items-center gap-3 sm:gap-5" : "flex flex-col"}`}>
+                <article key={product.id} className={`catalog-card min-w-0 rounded-2xl border border-[#e7d8c5] bg-white p-4 ${view === "list" ? "flex items-center gap-4 sm:gap-5" : "flex flex-col"}`}>
                   {view === "card" && (
                     photo ? (
-                      <img src={photo} alt="" loading="lazy" className="mb-2 h-24 w-full rounded-xl object-cover sm:h-32" />
+                      <img src={photo} alt="" loading="lazy" className="mb-3 h-32 w-full rounded-xl object-cover sm:h-40" />
                     ) : (
-                      <div className="spice-placeholder mb-2 flex h-24 flex-col items-center justify-center rounded-xl text-[#a34a34] sm:h-32">
+                      <div className="spice-placeholder mb-3 flex h-32 flex-col items-center justify-center rounded-xl text-[#a34a34] sm:h-40">
                         <span aria-hidden="true" className="text-3xl">✳</span>
                         <span className="text-xs font-medium text-[#746257]">Photo coming soon</span>
                       </div>
@@ -215,22 +231,24 @@ export default function CatalogApp({ products: initialProducts, categories: init
         )}
       </main>
 
-      <aside className="checkout-bar fixed inset-x-0 bottom-0 z-10 border-t pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur">
+      <aside className="checkout-bar fixed inset-x-0 bottom-0 z-10 border-t pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 backdrop-blur">
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
-          <div className="mb-2 flex items-center justify-between gap-3 text-xs text-[#746257] sm:text-sm">
-            <span aria-live="polite">
-              {subtotal >= STORE.freeDeliveryThreshold
-                ? "You unlocked free delivery"
-                : `Add UGX ${formatUGX(remaining)} more for free delivery`}
-            </span>
-            <span>{itemCount} {itemCount === 1 ? "item" : "items"} · UGX {formatUGX(subtotal)}</span>
+          <div className="checkout-bar-content">
+            <div className="checkout-summary text-xs sm:text-sm">
+              <span aria-live="polite">
+                {subtotal >= STORE.freeDeliveryThreshold
+                  ? "You unlocked free delivery"
+                  : `Add UGX ${formatUGX(remaining)} more for free delivery`}
+              </span>
+              <span>{itemCount} {itemCount === 1 ? "item" : "items"} · UGX {formatUGX(subtotal)}</span>
+            </div>
+            <div className="checkout-progress market-checkout-progress h-1.5 overflow-hidden rounded-full" role="progressbar" aria-label="Free delivery progress" aria-valuemin={0} aria-valuemax={STORE.freeDeliveryThreshold} aria-valuenow={subtotal}>
+              <div className="h-full rounded-full bg-[#b94f32] transition-[width]" style={{ width: `${progress}%` }} />
+            </div>
+            <button type="button" onClick={() => setCheckoutOpen(true)} disabled={itemCount === 0} className="checkout-action market-checkout-button min-h-11 rounded-xl px-4 font-semibold text-white disabled:cursor-not-allowed disabled:opacity-45">
+              Checkout · {itemCount} · UGX {formatUGX(subtotal)}
+            </button>
           </div>
-          <div className="market-checkout-progress mb-3 h-1.5 overflow-hidden rounded-full" role="progressbar" aria-label="Free delivery progress" aria-valuemin={0} aria-valuemax={STORE.freeDeliveryThreshold} aria-valuenow={subtotal}>
-            <div className="h-full rounded-full bg-[#b94f32] transition-[width]" style={{ width: `${progress}%` }} />
-          </div>
-          <button type="button" onClick={() => setCheckoutOpen(true)} disabled={itemCount === 0} className="market-checkout-button min-h-12 w-full rounded-xl px-4 font-semibold text-white disabled:cursor-not-allowed disabled:opacity-45">
-            Checkout · {itemCount} · UGX {formatUGX(subtotal)}
-          </button>
         </div>
       </aside>
       {checkoutOpen && (
