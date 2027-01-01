@@ -361,6 +361,7 @@ button {
 }
 
 .market-footer {
+  padding-bottom: 8rem !important;
   border-color: rgb(255 235 198 / 16%) !important;
   background:
     repeating-linear-gradient(2deg, transparent 0 15px, rgb(255 255 255 / 2%) 16px 17px, transparent 18px 31px),
@@ -470,6 +471,10 @@ button {
     gap: 0.65rem;
     padding: 0.55rem;
     border-radius: 1rem;
+  }
+
+  .market-footer {
+    padding-bottom: 9rem !important;
   }
 
   .checkout-bar-content {
