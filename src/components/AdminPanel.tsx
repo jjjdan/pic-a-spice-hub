@@ -229,13 +229,13 @@ export default function AdminPanel() {
   }
 
   return (
-    <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <main className="admin-dashboard mx-auto max-w-7xl px-4 py-6 sm:px-6">
+      <div className="admin-dashboard-header flex flex-wrap items-center justify-between gap-3 rounded-2xl px-4 py-4 sm:px-5">
         <div>
-          <a href="/" className="text-sm font-semibold text-[#59283d] underline">← Storefront</a>
-          <h1 className="mt-2 text-2xl font-bold text-[#59283d]">Store admin</h1>
+          <a href="/" className="admin-storefront-link text-sm font-semibold underline">← Storefront</a>
+          <h1 className="admin-dashboard-title mt-2 text-2xl font-bold">Store admin</h1>
         </div>
-        <button type="button" onClick={signOut} className="min-h-11 rounded-xl border border-[#792f43] px-4 font-semibold text-[#59283d]">Sign out</button>
+        <button type="button" onClick={signOut} className="admin-signout min-h-11 rounded-xl border px-4 font-semibold">Sign out</button>
       </div>
       <nav aria-label="Admin sections" className="mt-5 flex gap-2 overflow-x-auto pb-2">
         {TABS.map((item) => (

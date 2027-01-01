@@ -113,6 +113,9 @@ export default function CatalogApp({ products: initialProducts, categories: init
               </button>
             ))}
           </nav>
+          <nav aria-label="Store navigation" className="mt-1 flex justify-end">
+            <a href="/admin/" className="market-admin-link min-h-10 inline-flex items-center rounded-lg px-3 text-sm font-semibold underline underline-offset-4">Store admin</a>
+          </nav>
         </div>
       </header>
 
@@ -154,7 +157,7 @@ export default function CatalogApp({ products: initialProducts, categories: init
         {visibleProducts.length === 0 ? (
           <p className="rounded-2xl bg-white p-8 text-center text-[#746257]">No spices matched your search. Try another name or category.</p>
         ) : (
-          <div className={view === "card" ? "grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4" : "flex flex-col gap-2"}>
+          <div className={view === "card" ? "catalog-product-grid grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4" : "flex flex-col gap-2"}>
             {visibleProducts.map((product) => {
               const quantity = quantities[product.id] ?? 0;
               const photo = getProductPhoto(product.id, product.photo);
