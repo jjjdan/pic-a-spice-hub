@@ -92,10 +92,6 @@ export default function CatalogApp({ products: initialProducts, categories: init
               </span>
             </a>
             <div className="market-header-actions flex shrink-0 items-center gap-1 sm:gap-2">
-              <a href="/admin/" className="market-admin-link inline-flex min-h-10 items-center rounded-lg px-2 text-xs font-semibold underline underline-offset-4 sm:px-3 sm:text-sm">
-                <span className="sm:hidden">Admin</span>
-                <span className="hidden sm:inline">Store admin</span>
-              </a>
               <button
                 type="button"
                 onClick={() => setView(view === "card" ? "list" : "card")}

@@ -58,9 +58,10 @@ const socialImage = siteUrl ? new URL("/og-image.png", siteUrl).toString() : und
     <footer class="market-footer border-t px-4 py-8 text-center text-sm">
       <p class="market-footer-brand font-semibold">{STORE.name}</p>
       <p class="mt-1">{STORE.tagline}</p>
-      <nav class="mt-4 flex justify-center gap-5">
+      <nav aria-label="Site links" class="mt-4 flex flex-wrap justify-center gap-x-5 gap-y-2">
         <a class="underline-offset-4 hover:underline" href="/about/">About</a>
         <a class="underline-offset-4 hover:underline" href="/#catalogue">Shop spices</a>
+        <a class="market-admin-link min-h-10 inline-flex items-center rounded-lg px-3 font-semibold underline underline-offset-4" href="/admin/">Store admin</a>
       </nav>
     </footer>
   </body>
