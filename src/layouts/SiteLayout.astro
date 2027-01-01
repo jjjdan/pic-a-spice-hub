@@ -21,7 +21,7 @@ const socialImage = siteUrl ? new URL("/og-image.png", siteUrl).toString() : und
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#59283d" />
+    <meta name="theme-color" content="#2a1710" />
     <meta name="description" content={description} />
     {noindex && <meta name="robots" content="noindex, nofollow" />}
     {canonical && <link rel="canonical" href={canonical} />}
@@ -55,8 +55,8 @@ const socialImage = siteUrl ? new URL("/og-image.png", siteUrl).toString() : und
         }).catch((error: unknown) => console.warn("Visit analytics could not be recorded.", error));
       }
     </script>
-    <footer class="border-t border-[#e7d8c5] bg-white px-4 py-8 text-center text-sm text-[#746257]">
-      <p class="font-semibold text-[#59283d]">{STORE.name}</p>
+    <footer class="market-footer border-t px-4 py-8 text-center text-sm">
+      <p class="market-footer-brand font-semibold">{STORE.name}</p>
       <p class="mt-1">{STORE.tagline}</p>
       <nav class="mt-4 flex justify-center gap-5">
         <a class="underline-offset-4 hover:underline" href="/about/">About</a>

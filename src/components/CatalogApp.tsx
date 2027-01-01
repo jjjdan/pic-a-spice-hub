@@ -69,12 +69,15 @@ export default function CatalogApp({ products: initialProducts, categories: init
 
   return (
     <div>
-      <header className="storefront-header border-b border-[#e7d8c5] bg-white">
-        <div className="mx-auto max-w-6xl px-4 py-4 sm:px-6">
+      <header className="storefront-header market-header">
+        <div className="market-header-inner mx-auto max-w-6xl px-4 py-4 sm:px-6">
           <div className="flex items-start justify-between gap-3">
-            <a href="/" className="min-w-0 text-inherit no-underline">
-              <span className="storefront-wordmark block text-lg font-extrabold tracking-tight text-[#59283d] sm:text-xl">{STORE.name}</span>
-              <span className="storefront-tagline text-xs sm:text-sm">{STORE.tagline}</span>
+            <a href="/" className="flex min-w-0 items-center gap-3 text-inherit no-underline">
+              <span aria-hidden="true" className="market-brand-mark">PS</span>
+              <span className="min-w-0">
+                <span className="storefront-wordmark block text-base font-extrabold sm:text-xl">{STORE.name}</span>
+                <span className="storefront-tagline mt-1 block text-xs sm:text-sm">{STORE.tagline}</span>
+              </span>
             </a>
             <button
               type="button"
@@ -112,7 +115,22 @@ export default function CatalogApp({ products: initialProducts, categories: init
         </div>
       </header>
 
-      <main id="catalogue" className="mx-auto max-w-6xl px-4 pb-48 pt-5 sm:px-6">
+      <main id="catalogue" className="market-catalogue px-4 pb-48 pt-5 sm:px-6 sm:pt-7">
+        <section className="market-hero mb-7">
+          <div aria-hidden="true" className="market-hero-art">
+            <span className="market-spice-orb market-spice-orb-one" />
+            <span className="market-spice-orb market-spice-orb-two" />
+            <span className="market-spice-orb market-spice-orb-three" />
+          </div>
+          <div className="market-hero-content">
+            <span className="market-hero-label"><span aria-hidden="true">✦</span> Spice up every day</span>
+            <h1 className="market-hero-title">A little more <span>flavour.</span><br />A lot more heart.</h1>
+            <p className="market-hero-copy mt-3 text-sm sm:text-base">
+              Explore everyday spices, herbs, seeds and blends, carefully brought together for your kitchen.
+            </p>
+            <a href="#spice-selection" className="market-hero-cta mt-5">Explore the collection <span aria-hidden="true" className="ml-2">↓</span></a>
+          </div>
+        </section>
         {catalogError && <p role="status" className="mb-4 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">{catalogError}</p>}
         {promotions.filter((promotion) => !promotion.product_id).map((promotion) => (
           <aside key={promotion.id} className="mb-4 rounded-2xl bg-[#f3dfb8] p-4 text-[#59283d]">
@@ -125,6 +143,13 @@ export default function CatalogApp({ products: initialProducts, categories: init
             Browse <a className="font-semibold text-[#59283d] underline" href={categoryUrl(category)}>{category}</a>
           </div>
         )}
+        <div id="spice-selection" className="mb-4 flex flex-wrap items-end justify-between gap-2">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#b94f32]">From our spice shelf</p>
+            <h2 className="market-section-heading mt-1">{category === "All" ? "Shop the collection" : category}</h2>
+          </div>
+          <p className="text-xs text-[#746257]">{visibleProducts.length} {visibleProducts.length === 1 ? "product" : "products"}</p>
+        </div>
         {visibleProducts.length === 0 ? (
           <p className="rounded-2xl bg-white p-8 text-center text-[#746257]">No spices matched your search. Try another name or category.</p>
         ) : (
@@ -137,7 +162,10 @@ export default function CatalogApp({ products: initialProducts, categories: init
                     product.photo ? (
                       <img src={product.photo} alt="" loading="lazy" className="mb-2 h-24 w-full rounded-xl object-cover sm:h-32" />
                     ) : (
-                      <div aria-hidden="true" className="spice-placeholder mb-2 flex h-24 items-center justify-center rounded-xl text-3xl text-[#a34a34] sm:h-32">✳</div>
+                      <div className="spice-placeholder mb-2 flex h-24 flex-col items-center justify-center rounded-xl text-[#a34a34] sm:h-32">
+                        <span aria-hidden="true" className="text-3xl">✳</span>
+                        <span className="text-xs font-medium text-[#746257]">Photo coming soon</span>
+                      </div>
                     )
                   )}
                   <div className="min-w-0 flex-1">
@@ -182,7 +210,7 @@ export default function CatalogApp({ products: initialProducts, categories: init
         )}
       </main>
 
-      <aside className="checkout-bar fixed inset-x-0 bottom-0 z-10 border-t border-[#e7d8c5] bg-white/95 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur">
+      <aside className="checkout-bar fixed inset-x-0 bottom-0 z-10 border-t pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur">
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
           <div className="mb-2 flex items-center justify-between gap-3 text-xs text-[#746257] sm:text-sm">
             <span aria-live="polite">
@@ -192,10 +220,10 @@ export default function CatalogApp({ products: initialProducts, categories: init
             </span>
             <span>{itemCount} {itemCount === 1 ? "item" : "items"} · UGX {formatUGX(subtotal)}</span>
           </div>
-          <div className="mb-3 h-1.5 overflow-hidden rounded-full bg-[#edddc7]" role="progressbar" aria-label="Free delivery progress" aria-valuemin={0} aria-valuemax={STORE.freeDeliveryThreshold} aria-valuenow={subtotal}>
+          <div className="market-checkout-progress mb-3 h-1.5 overflow-hidden rounded-full" role="progressbar" aria-label="Free delivery progress" aria-valuemin={0} aria-valuemax={STORE.freeDeliveryThreshold} aria-valuenow={subtotal}>
             <div className="h-full rounded-full bg-[#b94f32] transition-[width]" style={{ width: `${progress}%` }} />
           </div>
-          <button type="button" onClick={() => setCheckoutOpen(true)} disabled={itemCount === 0} className="min-h-12 w-full rounded-xl bg-[#59283d] px-4 font-semibold text-white disabled:cursor-not-allowed disabled:opacity-45">
+          <button type="button" onClick={() => setCheckoutOpen(true)} disabled={itemCount === 0} className="market-checkout-button min-h-12 w-full rounded-xl px-4 font-semibold text-white disabled:cursor-not-allowed disabled:opacity-45">
             Checkout · {itemCount} · UGX {formatUGX(subtotal)}
           </button>
         </div>

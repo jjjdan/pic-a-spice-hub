@@ -25,9 +25,9 @@ const promotions = await db`SELECT id, title, description, discount_percent, pro
   title={category ? `${category} | ${STORE.name}` : `Category not found | ${STORE.name}`}
   description={category ? `Browse ${category.toLowerCase()} from ${STORE.name}. ${STORE.tagline}. Pay on delivery in Uganda.` : "This product category is no longer available."}
 >
-  <div class="mx-auto max-w-6xl px-4 pt-5 sm:px-6">
-    <a class="text-sm font-semibold text-[#59283d] underline" href="/#catalogue">← All spices</a>
-    {category && <h1 class="mt-3 text-2xl font-bold text-[#59283d]">{category}</h1>}
+  <div class="mx-auto max-w-6xl px-4 pt-5 text-[#fff3dc] sm:px-6">
+    <a class="text-sm font-semibold text-[#ffd29c] underline" href="/#catalogue">← All spices</a>
+    {category && <h1 class="mt-3 text-2xl font-bold">{category}</h1>}
   </div>
   {category && <CatalogApp client:load products={categoryProducts} categories={categoryRows.map((row) => String(row.category))} initialCategory={category} promotions={promotions as Parameters<typeof CatalogApp>[0]["promotions"]} />}
 </SiteLayout>

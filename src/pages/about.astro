@@ -10,13 +10,13 @@ import { STORE, formatUGX } from "../config/store";
   title={`About | ${STORE.name}`}
   description={`Learn about ${STORE.name}, a spice seller in Uganda. ${STORE.tagline}`}
 >
-  <main class="mx-auto max-w-3xl px-4 py-10 sm:px-6">
-    <a class="text-sm font-semibold text-[#59283d] underline" href="/">← Home</a>
-    <article class="mt-5 rounded-3xl bg-white p-6 sm:p-10">
-      <h1 class="text-3xl font-bold text-[#59283d]">About {STORE.name}</h1>
+  <main class="market-page max-w-3xl px-4 py-7 sm:px-8 sm:py-10">
+    <a class="text-sm font-semibold text-[#8e3518] underline" href="/">← Home</a>
+    <article class="mt-5 rounded-3xl border border-[#ead9c5] bg-white p-6 sm:p-10">
+      <h1 class="text-3xl font-bold text-[#572516]">About {STORE.name}</h1>
       <p class="mt-3 text-lg">{STORE.tagline}</p>
       <p class="mt-5 text-[#746257]">We offer spices, herbs, seeds and blends. Orders are paid on delivery by cash or mobile money.</p>
-      <h2 class="mt-8 text-xl font-bold text-[#59283d]">Delivery</h2>
+      <h2 class="mt-8 text-xl font-bold text-[#572516]">Delivery</h2>
       <p class="mt-2 text-[#746257]">Delivery is UGX {formatUGX(STORE.deliveryFee)} within about {STORE.localDeliveryMaxKm} km of Mukono Town Centre, including Mukono and Seeta. Beyond that, customers choose an approximate distance band for the delivery rate. Delivery is free for covered areas on orders of UGX {formatUGX(STORE.freeDeliveryThreshold)} or more. Locations over 40 km away need a phone quote.</p>
       <p class="mt-4 text-sm text-[#746257]">Our location, opening hours and covered delivery areas will be added when confirmed.</p>
       <ComplaintForm client:load />

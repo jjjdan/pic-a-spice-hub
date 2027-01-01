@@ -7,25 +7,28 @@
 :root {
   color-scheme: light;
   font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  color: #302421;
-  background: #fbf3e8;
+  color: #332219;
+  background: #2a1710;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
-  --spice-plum: #59283d;
-  --spice-berry: #792f43;
-  --spice-terracotta: #b94f32;
-  --spice-gold: #d79b32;
-  --spice-ink: #302421;
-  --spice-muted: #746257;
-  --spice-border: #e7d8c5;
+  --spice-plum: #572516;
+  --spice-berry: #8e3518;
+  --spice-terracotta: #ef5a24;
+  --spice-gold: #efad37;
+  --spice-ink: #332219;
+  --spice-muted: #796352;
+  --spice-border: #ead9c5;
+  --spice-paper: #fffaf2;
+  --spice-wood: #2a1710;
 }
 
 body {
   margin: 0;
   min-width: 0;
   background:
-    radial-gradient(ellipse at 92% 8%, rgb(215 155 50 / 8%), transparent 28rem),
-    #fbf3e8;
+    repeating-linear-gradient(3deg, transparent 0 17px, rgb(255 198 127 / 3%) 18px 19px, transparent 20px 34px),
+    radial-gradient(ellipse at 50% 0%, rgb(150 77 33 / 40%), transparent 42rem),
+    linear-gradient(110deg, #28150f, #3b2115 46%, #24130e);
 }
 
 h1,
@@ -61,46 +64,277 @@ button {
   position: sticky;
   top: 0;
   z-index: 20;
-  border-top: 3px solid transparent;
-  border-image: linear-gradient(90deg, #d79b32, #b94f32 52%, #59283d) 1;
-  background: rgb(255 250 242 / 94%);
-  box-shadow: 0 8px 26px rgb(68 42 32 / 7%);
+}
+
+.storefront-header.market-header {
+  border: 0;
+  border-bottom: 1px solid rgb(255 235 198 / 15%);
+  background:
+    repeating-linear-gradient(2deg, transparent 0 14px, rgb(255 255 255 / 2%) 15px 16px, transparent 17px 30px),
+    linear-gradient(105deg, #2b1710, #482517 55%, #2d1810);
+  box-shadow: 0 9px 24px rgb(20 9 5 / 28%);
   backdrop-filter: blur(14px);
 }
 
 .storefront-wordmark {
+  color: #fffaf2;
   font-family: Georgia, "Times New Roman", serif;
-  letter-spacing: 0.035em;
+  letter-spacing: 0.075em;
+  line-height: 1.05;
 }
 
-.storefront-tagline {
-  color: var(--spice-muted);
+.market-brand-mark {
+  display: grid;
+  width: 3.1rem;
+  height: 3.1rem;
+  flex: none;
+  place-items: center;
+  border: 2px solid #fff4d8;
+  border-radius: 999px;
+  background: linear-gradient(145deg, #ff7b32, #d83a13);
+  color: #fffaf2;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 0.8rem;
+  font-weight: 900;
+  letter-spacing: -0.06em;
+  box-shadow: 0 0 0 3px rgb(239 173 55 / 32%), 0 4px 14px rgb(0 0 0 / 28%);
+}
+
+.storefront-header .storefront-tagline {
+  color: #e8cdb0;
   font-style: italic;
+}
+
+.market-header button[aria-label^="Switch"] {
+  border-color: rgb(255 235 198 / 45%);
+  background: rgb(255 250 242 / 8%);
+  color: #fff3dc;
+}
+
+.market-header nav button[aria-pressed="true"] {
+  border-color: #ef5a24;
+  background: linear-gradient(100deg, #f2752e, #d9471c);
+  color: #fff;
+}
+
+.market-header nav button[aria-pressed="false"] {
+  border-color: rgb(255 235 198 / 24%);
+  background: rgb(255 250 242 / 8%);
+  color: #f3ddc2;
+}
+
+.market-header nav button[aria-pressed="false"]:hover {
+  background: rgb(255 250 242 / 15%);
+}
+
+.market-header nav {
+  scrollbar-width: none;
+}
+
+.market-header nav::-webkit-scrollbar {
+  display: none;
+}
+
+.market-hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-height: 18rem;
+  border: 1px solid rgb(255 222 177 / 22%);
+  border-radius: 1.6rem;
+  background:
+    radial-gradient(ellipse at 80% 34%, rgb(239 90 36 / 40%), transparent 24rem),
+    radial-gradient(ellipse at 18% 110%, rgb(239 173 55 / 18%), transparent 28rem),
+    linear-gradient(115deg, #3c1f14, #632b16 58%, #351b11);
+  box-shadow: 0 18px 44px rgb(61 28 12 / 20%);
+}
+
+.market-hero-content {
+  position: relative;
+  z-index: 2;
+  max-width: 42rem;
+  padding: clamp(1.5rem, 5vw, 3.3rem);
+}
+
+.market-hero-art {
+  position: absolute;
+  z-index: 1;
+  inset: 0 0 0 auto;
+  width: min(47%, 27rem);
+  overflow: hidden;
+  opacity: 0.9;
+  background:
+    radial-gradient(ellipse at 78% 50%, rgb(239 90 36 / 24%), transparent 52%),
+    radial-gradient(ellipse at 95% 100%, rgb(239 173 55 / 19%), transparent 38%);
+}
+
+.market-spice-orb {
+  position: absolute;
+  display: block;
+  border: 1px solid rgb(255 235 196 / 30%);
+  border-radius: 50%;
+  box-shadow: inset 0 0 25px rgb(255 255 255 / 10%), 0 14px 35px rgb(0 0 0 / 25%);
+}
+
+.market-spice-orb-one {
+  top: 18%;
+  right: 20%;
+  width: clamp(6rem, 19vw, 13rem);
+  aspect-ratio: 1;
+  background: radial-gradient(circle at 34% 30%, #ffb34a, #a63b16 57%, #481b10);
+}
+
+.market-spice-orb-two {
+  top: 44%;
+  right: 53%;
+  width: clamp(4.5rem, 13vw, 9rem);
+  aspect-ratio: 1;
+  background: radial-gradient(circle at 40% 32%, #e8c77a, #71813b 56%, #34321b);
+}
+
+.market-spice-orb-three {
+  top: 54%;
+  right: 8%;
+  width: clamp(4rem, 11vw, 7rem);
+  aspect-ratio: 1;
+  background: radial-gradient(circle at 35% 35%, #b8704a, #51221a 60%, #24120d);
+}
+
+.market-hero-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  border: 1px solid rgb(255 244 216 / 34%);
+  border-radius: 999px;
+  background: rgb(35 17 10 / 28%);
+  padding: 0.4rem 0.8rem;
+  color: #ffe0ad;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.market-hero-title {
+  margin-top: 1rem;
+  max-width: 38rem;
+  color: #fffaf2;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(2.2rem, 5vw, 4.1rem);
+  font-weight: 700;
+  letter-spacing: -0.045em;
+  line-height: 0.98;
+}
+
+.market-hero-title span {
+  color: #ff9a49;
+}
+
+.market-hero-copy {
+  max-width: 31rem;
+  color: #f0d7bd;
+  line-height: 1.7;
+}
+
+.market-hero-cta {
+  display: inline-flex;
+  min-height: 2.8rem;
+  align-items: center;
+  border-radius: 999px;
+  background: linear-gradient(100deg, #ff8a38, #ef4e20);
+  padding: 0.75rem 1.25rem;
+  color: #fff;
+  font-size: 0.875rem;
+  font-weight: 800;
+  text-decoration: none;
+  box-shadow: 0 8px 18px rgb(28 9 3 / 24%);
+}
+
+.market-hero-cta:hover {
+  filter: brightness(1.08);
+}
+
+.market-catalogue {
+  position: relative;
+  max-width: 78rem;
+  min-height: 60vh;
+  margin: 1.2rem auto 2.5rem;
+  border: 1px solid rgb(243 224 198 / 75%);
+  border-radius: 1.4rem;
+  background: var(--spice-paper);
+  box-shadow: 0 18px 52px rgb(12 5 2 / 30%);
+}
+
+.market-section-heading {
+  color: var(--spice-plum);
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(1.5rem, 3vw, 2rem);
+  font-weight: 700;
 }
 
 .catalog-card {
   border-color: var(--spice-border);
-  box-shadow: 0 4px 14px rgb(75 47 35 / 5%);
+  border-radius: 1.1rem;
+  box-shadow: 0 5px 16px rgb(75 47 35 / 7%);
   transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease;
 }
 
 .catalog-card:hover {
-  transform: translateY(-2px);
-  border-color: #d5b997;
-  box-shadow: 0 12px 24px rgb(75 47 35 / 10%);
+  transform: translateY(-3px);
+  border-color: #e5a56e;
+  box-shadow: 0 14px 26px rgb(75 47 35 / 13%);
 }
 
 .spice-placeholder {
   background:
-    radial-gradient(ellipse at 22% 30%, rgb(215 155 50 / 65%), transparent 24%),
-    radial-gradient(ellipse at 76% 74%, rgb(185 79 50 / 36%), transparent 33%),
-    linear-gradient(135deg, #f3dfb8, #f2d8ca 58%, #e8d6c5);
+    radial-gradient(ellipse at 22% 30%, rgb(239 173 55 / 78%), transparent 24%),
+    radial-gradient(ellipse at 76% 74%, rgb(239 90 36 / 42%), transparent 33%),
+    linear-gradient(135deg, #f7e2bb, #f3d9c7 58%, #e6d1bc);
+}
+
+.market-footer {
+  border-color: rgb(255 235 198 / 16%) !important;
+  background:
+    repeating-linear-gradient(2deg, transparent 0 15px, rgb(255 255 255 / 2%) 16px 17px, transparent 18px 31px),
+    #28150f !important;
+  color: #e8cdb0 !important;
+}
+
+.market-footer .market-footer-brand {
+  color: #fff3dc !important;
+}
+
+.market-page {
+  max-width: 78rem;
+  margin: 1.25rem auto 2.5rem;
+  border: 1px solid rgb(243 224 198 / 75%);
+  border-radius: 1.4rem;
+  background: var(--spice-paper);
+  box-shadow: 0 18px 52px rgb(12 5 2 / 30%);
 }
 
 .checkout-bar {
-  border-color: var(--spice-border);
-  background: rgb(255 250 242 / 96%);
-  box-shadow: 0 -8px 28px rgb(68 42 32 / 10%);
+  border-color: #5e3421;
+  background: rgb(48 25 15 / 97%);
+  color: #fff5e3;
+  box-shadow: 0 -8px 28px rgb(30 12 5 / 24%);
+}
+
+.checkout-bar .market-checkout-button {
+  background: linear-gradient(100deg, #ff8734, #e8461b);
+  box-shadow: 0 6px 18px rgb(0 0 0 / 20%);
+}
+
+.checkout-bar .text-\[\#746257\] {
+  color: #f0d7bd;
+}
+
+.market-checkout-progress {
+  background: rgb(255 243 218 / 20%);
+}
+
+.market-checkout-progress > div {
+  background: linear-gradient(90deg, #ffd25f, #ff7130);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -111,5 +345,23 @@ button {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+}
+
+@media (max-width: 640px) {
+  .market-catalogue,
+  .market-page {
+    margin: 0.7rem 0.55rem 1.5rem;
+    border-radius: 1rem;
+  }
+
+  .market-hero {
+    min-height: 17rem;
+    border-radius: 1rem;
+  }
+
+  .market-hero-art {
+    width: 48%;
+    opacity: 0.55;
   }
 }
