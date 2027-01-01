@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type SubmitEvent } from "react";
 import type { Product } from "../data/products";
 import { STORE, formatUGX } from "../config/store";
 import { categoryUrl, productUrl } from "../data/products";
+import { getProductPhoto } from "../data/product-photos";
 import { matchesProductSearch } from "../lib/catalog";
 import { getDeliveryFee, YELLOWBIRD_ZONE_2_BANDS, type DeliverySelectionBand, type DeliveryZone } from "../lib/delivery";
 import { useCart } from "../stores/cart";
@@ -156,11 +157,12 @@ export default function CatalogApp({ products: initialProducts, categories: init
           <div className={view === "card" ? "grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4" : "flex flex-col gap-2"}>
             {visibleProducts.map((product) => {
               const quantity = quantities[product.id] ?? 0;
+              const photo = getProductPhoto(product.id, product.photo);
               return (
                 <article key={product.id} className={`catalog-card min-w-0 rounded-2xl border border-[#e7d8c5] bg-white p-3 ${view === "list" ? "flex items-center gap-3 sm:gap-5" : "flex flex-col"}`}>
                   {view === "card" && (
-                    product.photo ? (
-                      <img src={product.photo} alt="" loading="lazy" className="mb-2 h-24 w-full rounded-xl object-cover sm:h-32" />
+                    photo ? (
+                      <img src={photo} alt="" loading="lazy" className="mb-2 h-24 w-full rounded-xl object-cover sm:h-32" />
                     ) : (
                       <div className="spice-placeholder mb-2 flex h-24 flex-col items-center justify-center rounded-xl text-[#a34a34] sm:h-32">
                         <span aria-hidden="true" className="text-3xl">✳</span>

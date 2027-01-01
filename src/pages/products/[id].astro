@@ -6,6 +6,7 @@ import SiteLayout from "../../layouts/SiteLayout.astro";
 import { getDb, toProduct } from "../../lib/db";
 import { productUrl } from "../../data/products";
 import { STORE, formatUGX } from "../../config/store";
+import { getProductPhoto } from "../../data/product-photos";
 import { discountedUnitPrice } from "../../lib/pricing";
 
 const id = Astro.params.id ?? "";
@@ -17,6 +18,7 @@ const records = validId ? await db`SELECT id, name, local_name, category, pack_s
 const productRow = records[0];
 if (!productRow) Astro.response.status = 404;
 const product = productRow ? toProduct(productRow as Parameters<typeof toProduct>[0]) : null;
+const productPhoto = product ? getProductPhoto(product.id, product.photo) : "";
 const promotionRows = product ? await db`SELECT title, description, discount_percent FROM promotions
   WHERE active = true AND (product_id IS NULL OR product_id = ${product.id})
   AND (starts_at IS NULL OR starts_at <= now()) AND (ends_at IS NULL OR ends_at > now())` : [];
@@ -32,7 +34,7 @@ const productSchema = product ? JSON.stringify({
   name: product.name,
   description,
   category: product.category,
-  ...(product.photo ? { image: product.photo } : {}),
+  ...(productPhoto ? { image: productPhoto } : {}),
   ...(salePrice === null ? {} : {
     offers: {
       "@type": "Offer",
@@ -50,8 +52,8 @@ const productSchema = product ? JSON.stringify({
     <a class="text-sm font-semibold text-[#8e3518] underline" href="/#catalogue">← Back to spices</a>
     {product ? (
       <article class="mt-5 rounded-3xl border border-[#ead9c5] bg-white p-6 shadow-sm sm:p-10">
-        {product.photo
-          ? <img src={product.photo} alt={product.name} class="mb-6 max-h-80 w-full rounded-2xl object-cover" />
+        {productPhoto
+          ? <img src={productPhoto} alt={product.name} class="mb-6 max-h-80 w-full rounded-2xl object-cover" />
           : <div class="spice-placeholder mb-6 flex h-48 items-center justify-center rounded-2xl text-sm font-medium text-[#746257]">Product photo coming soon</div>}
         <p class="text-sm font-semibold text-[#746257]">{product.category}</p>
         <h1 class="mt-2 text-3xl font-bold text-[#572516]">{product.name}</h1>

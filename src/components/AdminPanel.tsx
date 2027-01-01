@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type SubmitEvent } from "react";
 import { STORE } from "../config/store";
+import { getProductPhoto } from "../data/product-photos";
 
 type AdminTab = "products" | "promotions" | "orders" | "complaints" | "reviews" | "analytics";
 type DataRow = Record<string, unknown>;
@@ -249,20 +250,25 @@ export default function AdminPanel() {
       {tab === "products" && (
         <section className="mt-5 grid gap-5 lg:grid-cols-[minmax(0,1.4fr)_minmax(18rem,0.8fr)]">
           <div className="space-y-2">
-            {data.map((product) => (
-              <article key={String(product.id)} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white p-4">
-                {Boolean(product.has_photo) && <img src={String(product.photo_url || `/api/media/${encodeURIComponent(String(product.id))}`)} alt="" loading="lazy" className="h-14 w-14 rounded-lg object-cover" />}
-                <div>
-                  <p className="font-semibold">{String(product.name)} <span className="text-sm font-normal text-[#746257]">· {String(product.category)}</span></p>
-                  <p className="mt-1 text-sm text-[#746257]">
-                    {product.price === null ? "Price on request" : `UGX ${Number(product.price).toLocaleString("en-UG")}`}
-                    {" · "}{String(product.pack_size || "Pack size not set")}
-                    {" · "}{product.available ? "Available" : "Hidden"}
-                  </p>
-                </div>
-                <button type="button" onClick={() => { setSelectedProduct(product); setPhotoData(""); }} className="min-h-11 rounded-xl border border-[#d1b99d] px-4 font-semibold text-[#59283d]">Edit</button>
-              </article>
-            ))}
+            {data.map((product) => {
+              const productId = String(product.id);
+              const storedPhoto = String(product.photo_url || (product.has_photo ? `/api/media/${encodeURIComponent(productId)}` : ""));
+              const photo = getProductPhoto(productId, storedPhoto);
+              return (
+                <article key={productId} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white p-4">
+                  {photo && <img src={photo} alt="" loading="lazy" className="h-14 w-14 rounded-lg object-cover" />}
+                  <div>
+                    <p className="font-semibold">{String(product.name)} <span className="text-sm font-normal text-[#746257]">· {String(product.category)}</span></p>
+                    <p className="mt-1 text-sm text-[#746257]">
+                      {product.price === null ? "Price on request" : `UGX ${Number(product.price).toLocaleString("en-UG")}`}
+                      {" · "}{String(product.pack_size || "Pack size not set")}
+                      {" · "}{product.available ? "Available" : "Hidden"}
+                    </p>
+                  </div>
+                  <button type="button" onClick={() => { setSelectedProduct(product); setPhotoData(""); }} className="min-h-11 rounded-xl border border-[#d1b99d] px-4 font-semibold text-[#59283d]">Edit</button>
+                </article>
+              );
+            })}
             {!data.length && !loading && <p className="rounded-2xl bg-white p-5 text-sm text-[#746257]">No products were found. Apply the database migration and seed the catalogue.</p>}
           </div>
           <form key={String(selectedProduct?.id ?? "new")} onSubmit={saveProduct} className="h-fit space-y-3 rounded-2xl bg-white p-5">

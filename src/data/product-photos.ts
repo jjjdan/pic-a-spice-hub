@@ -1,0 +1,36 @@
+export const productPhotoFallbacks: ReadonlyMap<string, string> = new Map([
+  ["almond-flour", "/images/products/almond-flour.webp"],
+  ["avocado-seed-powder", "/images/products/avocado-seed-powder.webp"],
+  ["beef-masala", "/images/products/beef-masala.webp"],
+  ["black-pepper", "/images/products/black-pepper.webp"],
+  ["black-seed", "/images/products/black-seed.webp"],
+  ["cardamom-powder", "/images/products/cardamom-powder.webp"],
+  ["cayenne-pepper", "/images/products/cayenne-pepper.webp"],
+  ["chia-seeds", "/images/products/chia-seeds.webp"],
+  ["chicken-masala", "/images/products/chicken-masala.webp"],
+  ["cinnamon-india", "/images/products/cinnamon-india.webp"],
+  ["cinnamon-pakistan", "/images/products/cinnamon-pakistan.webp"],
+  ["coffee", "/images/products/coffee.webp"],
+  ["coriander", "/images/products/coriander.webp"],
+  ["coconut-powder", "/images/products/coconut-powder.webp"],
+  ["cocoa-powder", "/images/products/cocoa-powder.webp"],
+  ["cumin", "/images/products/cumin.webp"],
+  ["fenugreek-powder", "/images/products/fenugreek-powder.webp"],
+  ["fennel-powder", "/images/products/fennel-powder.webp"],
+  ["garlic-powder", "/images/products/garlic-powder.webp"],
+  ["ginger", "/images/products/ginger.webp"],
+  ["flaxseed", "/images/products/flaxseed.webp"],
+  ["hibiscus", "/images/products/hibiscus.webp"],
+  ["moringa", "/images/products/moringa.webp"],
+  ["okra-powder", "/images/products/okra-powder.webp"],
+  ["paprika", "/images/products/paprika.webp"],
+  ["pilau-masala", "/images/products/pilau-masala.webp"],
+  ["rosemary", "/images/products/rosemary.webp"],
+  ["tea-masala", "/images/products/tea-masala.webp"],
+  ["turmeric", "/images/products/turmeric.webp"],
+  ["vanilla", "/images/products/vanilla.webp"],
+]);
+
+export function getProductPhoto(productId: string, databasePhoto?: string | null): string {
+  return databasePhoto || productPhotoFallbacks.get(productId) || "";
+}

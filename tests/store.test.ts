@@ -5,6 +5,7 @@ import { matchesProductSearch, parseProductsCsv } from "../src/lib/catalog";
 import { getDeliveryFee } from "../src/lib/delivery";
 import { calculateOrderTotals, discountedUnitPrice } from "../src/lib/pricing";
 import { validateOrder } from "../src/lib/order-validation";
+import { getProductPhoto, productPhotoFallbacks } from "../src/data/product-photos";
 
 const validOrder = {
   idempotencyKey: "70c98fbd-54b3-4f69-9ce5-f5efc14425b2",
@@ -50,6 +51,26 @@ test("catalogue search matches names, IDs, categories, and normalized text", asy
   assert.equal(products.filter((product) => matchesProductSearch(product, "whole spices")).length > 0, true);
   assert.equal(products.filter((product) => matchesProductSearch(product, "  CUMIN  ")).length, 1);
   assert.equal(products.filter((product) => matchesProductSearch(product, "missing product")).length, 0);
+});
+
+test("product photos use local images only when no database photo is set", () => {
+  assert.equal(getProductPhoto("turmeric"), "/images/products/turmeric.webp");
+  assert.equal(getProductPhoto("vanilla"), "/images/products/vanilla.webp");
+  assert.equal(getProductPhoto("moringa"), "/images/products/moringa.webp");
+  assert.equal(getProductPhoto("turmeric", "/api/media/turmeric"), "/api/media/turmeric");
+  assert.equal(getProductPhoto("new-product"), "");
+});
+
+test("every bundled product photo maps to a catalogue product and WebP asset", async () => {
+  const csv = await readFile(new URL("../products.csv", import.meta.url), "utf8");
+  const productIds = new Set(parseProductsCsv(csv).map((product) => product.id));
+  assert.equal(productPhotoFallbacks.size, 30);
+  for (const [productId, photoPath] of productPhotoFallbacks) {
+    assert.ok(productIds.has(productId), `Unknown product ID: ${productId}`);
+    const image = await readFile(new URL(`../public${photoPath}`, import.meta.url));
+    assert.equal(image.toString("ascii", 0, 4), "RIFF");
+    assert.equal(image.toString("ascii", 8, 12), "WEBP");
+  }
 });
 
 test("discount totals use whole UGX and price-on-request lines do not add a guessed price", () => {
